@@ -78,7 +78,7 @@ export function analyze(routine, days, level, opt = {}) {
   // 4. volumen semanal por músculo
   const low = GROUPS.filter(m => v[m] < lo), high = GROUPS.filter(m => v[m] > ceil(m, hi));
   if (low.length) add('warn', 'Poco volumen en algunos músculos', `${low.map(m => MUSCLES[m].name).join(', ')}: menos de ${lo} series a la semana (contando las secundarias como media serie).`, { opt: 1, label: 'Optimizar el volumen' });
-  if (high.length) add('warn', 'Demasiado volumen', `${high.map(m => `${MUSCLES[m].name} (${Math.round(v[m])})`).join(', ')}: por encima de ${hi + 4} series a la semana. Más no siempre es mejor; cuesta recuperarse.`);
+  if (high.length) add('warn', 'Demasiado volumen', `${high.map(m => `${MUSCLES[m].name} (${Math.round(v[m])} de máximo ${ceil(m, hi)})`).join(', ')}: por encima de lo recomendable a la semana. Más no siempre es mejor; cuesta recuperarse.`);
   if (!low.length && !high.length) add('ok', 'Volumen adecuado', `Todos los grupos principales entre ${lo} y ${hi} series semanales.`);
 
   // 5. frecuencia

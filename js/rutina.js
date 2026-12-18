@@ -57,7 +57,7 @@ import { shortAdvice } from './registro.js';
         <section class="card ana">
           <div class="score ${A.score >= 85 ? 'good' : A.score >= 65 ? 'mid' : 'low'}"><b>${A.score}</b><div><h3>${A.verdict}</h3><p class="small">Revisión de la rutina según criterios generales de entrenamiento de fuerza.</p></div></div>
           ${A.checks.some(c => c.status === 'warn' || c.status === 'bad') && days.length ? `<div class="optb"><button class="main" data-optim>Optimizar rutina</button><span class="small">Ajusta series y ejercicios para corregir los avisos, sin pasarse de tu tiempo. Se puede deshacer.</span></div>` : ''}
-          ${optMsg ? `<div class="optmsg"><b>${optMsg.changes.length ? 'Cambios aplicados' : 'No hay nada que cambiar sin pasarte de tu tiempo'}</b>${optMsg.changes.length ? `<ul>${optMsg.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}${optMsg.short.length ? `<p class="small">${esc(optMsg.short.map(m => MUSCLES[m].name).join(', '))}: no cabe más volumen en tus minutos. Sube el tiempo de algún día o añade un día.</p>` : ''}${d.routinePrev ? '<button class="seg sm" id="undo">Deshacer</button>' : ''}</div>` : ''}
+          ${optMsg ? `<div class="optmsg"><b>${optMsg.changes.length ? 'Cambios aplicados' : 'Tu rutina ya está lo más equilibrada posible en tu tiempo'}</b>${optMsg.changes.length ? `<ul>${optMsg.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}${optMsg.short.length ? `<p class="small">${optMsg.changes.length ? 'He repartido tus minutos para que todos los grupos queden parejos. ' : ''}Aun así, ${esc(optMsg.short.map(m => MUSCLES[m].name.toLowerCase()).join(', '))} ${optMsg.short.length > 1 ? 'quedan' : 'queda'} algo por debajo del mínimo: en ${esc(optMsg.mins)} no caben más series sin quitárselas a otro grupo que ya va justo. Para llegar, sube unos minutos o añade un día.</p>` : ''}${d.routinePrev ? '<button class="seg sm" id="undo">Deshacer</button>' : ''}</div>` : ''}
           <ul class="checks">${A.checks.map(c => `<li class="s-${c.status}"><i>${ICON[c.status]}</i><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p>${c.fix ? (c.fix.opt ? `<button class="main" data-optim>${esc(c.fix.label)}</button>` : c.fix.fit != null ? `<button class="main" data-fit="${c.fix.fit}">${esc(c.fix.label)}</button>` : `<button class="main" data-add="${c.fix.id}" data-day="${c.fix.day}">${esc(c.fix.label)}</button>`) : ''}</div></li>`).join('')}</ul>
           <h2 style="margin-top:14px">Series semanales por músculo</h2>
           <p class="small">Zona verde: ${A.lo}–${A.hi} series (nivel ${level}). Las secundarias cuentan como media serie.</p>
@@ -72,7 +72,8 @@ import { shortAdvice } from './registro.js';
     if (b.dataset.optim != null) {
       const d0 = S.get(), p = d0.profile;
       const R = optimize(d0.routine, { days: p.days, minutes: p.minutes, level: p.level, tools: p.tools, favs: d0.favs || [] });
-      optMsg = { changes: R.changes, short: R.short };
+      const tot = Math.round(p.days.reduce((a, d) => a + ((p.minutes || {})[d] || 45), 0));
+      optMsg = { changes: R.changes, short: R.short, mins: `${tot} min a la semana` };
       S.set(d => { if (R.changes.length) { d.routinePrev = JSON.parse(JSON.stringify(d.routine)); d.routine = R.routine; } });
       return;
     }
