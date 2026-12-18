@@ -155,12 +155,15 @@ export const has = (id, role) => (F[id].r || '').split(' ').includes(role);
 // Despensa básica: se usa aunque no la marques (salvo que digas que no te gusta).
 export const PANTRY = ['aceite', 'cebolla', 'tomate'];
 
-export const MEALS = [
-  { id: 'des', l: 'Desayuno', share: .25 },
-  { id: 'com', l: 'Comida', share: .35 },
-  { id: 'mer', l: 'Merienda', share: .1 },
-  { id: 'cen', l: 'Cena', share: .3 },
-];
+const M = { des: 'Desayuno', alm: 'Media mañana', com: 'Comida', mer: 'Merienda', cen: 'Cena' };
+const SPLITS = {
+  3: { des: .3, com: .4, cen: .3 },
+  4: { des: .25, com: .35, mer: .1, cen: .3 },
+  5: { des: .2, alm: .1, com: .3, mer: .1, cen: .3 },
+};
+// Comidas según cuántas hagas al día (3, 4 o 5) y su parte de las calorías.
+export const mealsFor = n => Object.entries(SPLITS[n] || SPLITS[4]).map(([id, share]) => ({ id, l: M[id], share }));
+export const MEALS = mealsFor(4);
 
 // Recetas con pasos. Se usan cuando todos sus ingredientes te gustan (o son de despensa).
 export const RECIPES = [

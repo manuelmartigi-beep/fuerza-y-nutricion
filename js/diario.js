@@ -1,6 +1,6 @@
 // Diario: apunta lo que comes en cada comida y la app lo valora frente a tu objetivo.
 import * as S from './store.js';
-import { FOODS, MEALS, qty, search } from './foods.js';
+import { FOODS, mealsFor, qty, search } from './foods.js';
 import { evaluate, week, weekday } from './nutri.js';
 
 {
@@ -39,7 +39,7 @@ import { evaluate, week, weekday } from './nutri.js';
         ${E.checks.length ? `<ul class="checks">${E.checks.map(c => `<li class="s-${c.status}"><i>${ICON[c.status]}</i><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p></div></li>`).join('')}</ul>` : ''}
       </section>
 
-      ${MEALS.map(m => {
+      ${mealsFor(d.profile.meals).map(m => {
         const list = day[m.id] || [];
         const kc = list.reduce((a, it) => a + (FOODS[it.f]?.v[0] || 0) * it.g / 100, 0);
         return `<section class="card">
@@ -58,7 +58,7 @@ import { evaluate, week, weekday } from './nutri.js';
         <h2>Últimos 7 días</h2>
         <div class="wk">${W.days.map(x => `<div class="${x.date === ui.date ? 'on' : ''}"><span>${['L', 'M', 'X', 'J', 'V', 'S', 'D'][x.wd]}</span><i style="height:${Math.min(100, x.kcal / (S.targets()?.kcal || 2000) * 70).toFixed(0)}%"></i><b>${x.kcal ? n0(x.kcal) : '–'}</b></div>`).join('')}</div>
         ${W.logged ? `<ul class="checks"><li class="s-${W.status}"><i>${ICON[W.status]}</i><div><b>${W.msg}</b><p>Media de ${W.logged} día${W.logged > 1 ? 's' : ''} completo${W.logged > 1 ? 's' : ''}: ${n0(W.avg)} kcal y ${n0(W.avgP)} g de proteína. Con tu gasto estimado (${n0(S.targets().tdee)} kcal) supondría ${W.perWeek > 0 ? '+' : ''}${W.perWeek.toLocaleString('es-ES', { maximumFractionDigits: 2 })} kg por semana.</p></div></li></ul>`
-        : '<p class="muted">Cuando tengas días completos (3 comidas o más) verás aquí si vas al ritmo de tu objetivo.</p>'}
+        : '<p class="muted">Cuando tengas días completos verás aquí si vas al ritmo de tu objetivo.</p>'}
       </section>`;
   }
 

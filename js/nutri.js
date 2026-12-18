@@ -1,6 +1,7 @@
 // Cálculos de nutrición compartidos: objetivo del día, totales y valoración de lo que comes.
 import * as S from './store.js';
-import { FOODS, MEALS } from './foods.js';
+import { FOODS } from './foods.js';
+export const nMeals = () => S.get().profile.meals || 4;
 
 export const weekday = date => { const [y, m, d] = date.split('-').map(Number); return (new Date(y, m - 1, d).getDay() + 6) % 7; };
 export const isTraining = wd => S.get().profile.days.includes(wd);
@@ -15,8 +16,8 @@ export function dayTargets(wd) {
 
 export function totals(day) {
   const t = { kcal: 0, p: 0, c: 0, g: 0, fib: 0, fv: 0, junk: 0, n: 0, meals: 0 };
-  for (const m of MEALS) {
-    const list = day?.[m.id] || [];
+  for (const k of Object.keys(day || {})) {
+    const list = day[k] || [];
     if (list.length) t.meals++;
     for (const it of list) {
       const f = FOODS[it.f]; if (!f) continue;
@@ -38,8 +39,8 @@ export function evaluate(day, wd) {
   const checks = [];
   const add = (status, title, detail) => checks.push({ status, title, detail });
   if (!T || !t.n) return { t, T, checks, score: null, verdict: 'Aún no has apuntado nada' };
-  const done = t.meals >= 3;
-  if (!done) add('info', 'Día sin completar', `Llevas ${t.meals} de 4 comidas apuntadas. La valoración es provisional.`);
+  const done = t.meals >= nMeals() - 1;
+  if (!done) add('info', 'Día sin completar', `Llevas ${t.meals} de ${nMeals()} comidas apuntadas. La valoración es provisional.`);
 
   const diff = t.kcal - T.kcal, rel = diff / T.kcal;
   if (Math.abs(rel) <= .1) add('ok', 'Calorías en tu objetivo', `${Math.round(t.kcal)} de ${Math.round(T.kcal)} kcal.`);
@@ -77,7 +78,7 @@ export function week(endDate) {
     const tt = totals(d.diary[k]);
     out.push({ date: k, wd: (x.getDay() + 6) % 7, ...tt });
   }
-  const logged = out.filter(x => x.meals >= 3);
+  const logged = out.filter(x => x.meals >= nMeals() - 1);
   if (!t || !logged.length) return { days: out, logged: 0 };
   const avg = logged.reduce((a, x) => a + x.kcal, 0) / logged.length;
   const avgP = logged.reduce((a, x) => a + x.p, 0) / logged.length;

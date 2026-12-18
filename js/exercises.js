@@ -39,6 +39,18 @@ const curlTop = { ...curlLow, uaP: 10, faP: 150, faA: 10 };
 const latLow = { ...stand, torso: 1, uaP: 8, uaA: 6, faP: 10, faA: 8 };
 const latTop = { ...latLow, uaA: 86, faA: 82 };
 
+const airTop = { ...stand, uaP: 10, uaA: 4, faP: 10, faA: 4 };
+const airLow = { torso: 30, thighP: 98, thighA: 12, shinP: -40, shinA: 1.5, uaP: 88, uaA: 6, faP: 88, faA: 4 };
+
+const sumoTop = { torso: 2, thighP: 0, thighA: 22, shinP: 0, shinA: 16, uaP: 2, uaA: -6, faP: 2, faA: -4 };
+const sumoLow = { torso: 18, thighP: 80, thighA: 34, shinP: -22, shinA: 14, uaP: 14, uaA: -4, faP: 14, faA: -2 };
+
+const triLow = { ...stand, torso: 0, uaP: 172, uaA: 8, faP: 318, faA: 6 };
+const triTop = { ...triLow, faP: 176 };
+
+const calfLow = { ...stand, torso: 1, thighA: 6, shinA: 4, footP: 90, uaP: 4, uaA: 6, faP: 4, faA: 4 };
+const calfTop = { ...calfLow, footP: 48 };
+
 export const EXERCISES = [
   {
     id: 'sentadilla-goblet',
@@ -303,5 +315,83 @@ export const EXERCISES = [
     dose: { sets: '3 series', reps: '12–15 repeticiones', rest: '60 s de descanso', tempo: 'Tempo 1-1-2' },
     steps: ['De pie, mancuernas a los lados y codos ligeramente flexionados.', 'Eleva los brazos hacia los lados hasta la altura de los hombros.', 'Baja despacio sin dejar caer las pesas.'],
     mistakes: ['Subir con impulso.', 'Encoger los hombros.', 'Pasar de la altura de los hombros con mucho peso.'],
+  },
+  {
+    id: 'sentadilla-libre',
+    name: 'Sentadilla sin peso',
+    equipLabel: 'Peso corporal',
+    level: 'Principiante',
+    equip: null,
+    tools: ['bw'], pattern: 'rodilla', kind: 'compuesto', sets: 3, reps: '15–20',
+    duration: 3,
+    keys: [{ t: 0, p: airTop }, { t: .42, p: airLow }, { t: .5, p: airLow }, { t: .92, p: airTop }, { t: 1, p: airTop }],
+    phases: [
+      { to: .42, label: 'Baja con los brazos al frente · inspira', effort: .35 },
+      { to: .5, label: 'Abajo · pecho alto', effort: .6 },
+      { to: .92, label: 'Sube empujando el suelo · espira', effort: 1 },
+      { to: 1, label: 'Arriba', effort: .25 },
+    ],
+    work: { cuadriceps: 'p', gluteos: 'p', aductores: 's', isquios: 's', abdominales: 's' },
+    dose: { sets: '3 series', reps: '15–20 repeticiones', rest: '60 s de descanso', tempo: 'Tempo 2-1-1' },
+    steps: ['Pies a la anchura de los hombros, puntas un poco hacia fuera.', 'Lleva la cadera atrás y abajo mientras subes los brazos al frente para equilibrarte.', 'Baja hasta que los muslos queden paralelos al suelo.', 'Sube empujando con todo el pie.'],
+    mistakes: ['Rodillas hacia dentro.', 'Levantar los talones.', 'Inclinar mucho el pecho hacia delante.'],
+  },
+  {
+    id: 'sentadilla-sumo',
+    name: 'Sentadilla sumo con kettlebell',
+    equipLabel: 'Kettlebell o mancuerna',
+    level: 'Principiante',
+    equip: 'kb-swing',
+    tools: ['kb', 'db'], pattern: 'rodilla', kind: 'compuesto', sets: 3, reps: '12',
+    duration: 3.4,
+    keys: [{ t: 0, p: sumoTop }, { t: .42, p: sumoLow }, { t: .52, p: sumoLow }, { t: .92, p: sumoTop }, { t: 1, p: sumoTop }],
+    phases: [
+      { to: .42, label: 'Baja con el tronco recto · inspira', effort: .35 },
+      { to: .52, label: 'Abajo · rodillas hacia fuera', effort: .6 },
+      { to: .92, label: 'Sube apretando glúteos · espira', effort: 1 },
+      { to: 1, label: 'Arriba', effort: .25 },
+    ],
+    work: { cuadriceps: 'p', gluteos: 'p', aductores: 'p', isquios: 's', antebrazo: 's' },
+    dose: { sets: '3–4 series', reps: '10–15 repeticiones', rest: '90 s de descanso', tempo: 'Tempo 3-1-1' },
+    steps: ['Pies bastante más abiertos que los hombros y puntas hacia fuera.', 'Sujeta la pesa colgando con los brazos estirados entre las piernas.', 'Baja con el tronco recto llevando las rodillas en la dirección de las puntas.', 'Sube apretando glúteos y aductores.'],
+    mistakes: ['Rodillas que se cierran.', 'Redondear la espalda al bajar.', 'Usar los brazos para subir la pesa.'],
+  },
+  {
+    id: 'extension-triceps',
+    name: 'Extensión de tríceps sobre la cabeza',
+    equipLabel: 'Mancuerna',
+    level: 'Principiante',
+    equip: 'db',
+    tools: ['db', 'kb'], pattern: 'brazos', kind: 'aislamiento', sets: 3, reps: '12',
+    duration: 2.8,
+    keys: [{ t: 0, p: triTop }, { t: .45, p: triLow }, { t: .55, p: triLow }, { t: 1, p: triTop }],
+    phases: [
+      { to: .45, label: 'Baja la pesa detrás de la cabeza · inspira', effort: .45 },
+      { to: .55, label: 'Codos al techo', effort: .7 },
+      { to: 1, label: 'Estira los brazos · espira', effort: 1 },
+    ],
+    work: { triceps: 'p', abdominales: 's', antebrazo: 's' },
+    dose: { sets: '2–3 series', reps: '10–15 repeticiones', rest: '60 s de descanso', tempo: 'Tempo 2-1-1' },
+    steps: ['De pie o sentado, sujeta una mancuerna en cada mano (o una sola con las dos manos) con los brazos estirados por encima de la cabeza.', 'Sin mover los codos, baja la pesa por detrás de la cabeza.', 'Estira los brazos de nuevo apretando el tríceps.'],
+    mistakes: ['Abrir mucho los codos.', 'Arquear la zona lumbar.', 'Bajar a medias.'],
+  },
+  {
+    id: 'elevacion-talones',
+    name: 'Elevación de talones',
+    equipLabel: 'Peso corporal o mancuernas',
+    level: 'Principiante',
+    equip: null,
+    tools: ['bw', 'db'], pattern: 'gemelo', kind: 'aislamiento', sets: 3, reps: '15–20',
+    duration: 2.4,
+    keys: [{ t: 0, p: calfLow }, { t: .35, p: calfTop }, { t: .5, p: calfTop }, { t: 1, p: calfLow }],
+    phases: [
+      { to: .35, label: 'Sube de puntillas · espira', effort: 1 },
+      { to: .5, label: 'Aguanta arriba', effort: .8 },
+      { to: 1, label: 'Baja despacio · inspira', effort: .45 },
+    ],
+    work: { gemelos: 'p' },
+    dose: { sets: '3 series', reps: '15–20 repeticiones', rest: '45 s de descanso', tempo: 'Tempo 1-1-2' },
+    steps: ['De pie, con la punta de los pies en un escalón si puedes, y apoyado en la pared.', 'Sube los talones todo lo que puedas.', 'Baja despacio hasta notar estiramiento en el gemelo.'],
+    mistakes: ['Rebotar abajo.', 'Doblar las rodillas.', 'Hacer el recorrido a medias.'],
   },
 ];

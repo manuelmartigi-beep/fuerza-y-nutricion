@@ -18,7 +18,9 @@ export const PATTERNS = {
 const PUSH = ['empuje-h', 'empuje-v'], PULL = ['tiron-h'];
 // Grupos que se vigilan en el volumen semanal
 export const GROUPS = ['pectorales', 'dorsales', 'deltoides', 'cuadriceps', 'gluteos', 'isquios', 'abdominales', 'biceps', 'triceps'];
-export const RANGE = { principiante: [6, 14], intermedio: [10, 20] };
+export const RANGE = { principiante: [6, 14], intermedio: [10, 20], avanzado: [12, 22] };
+// Glúteos y core reciben mucho trabajo indirecto de los ejercicios grandes: toleran más volumen.
+export const ceil = (m, hi) => (m === 'gluteos' || m === 'abdominales' ? Math.round(hi * 1.5) : hi + 4);
 const REST = { compuesto: 90, potencia: 75, aislamiento: 60, core: 45 };
 
 const exMinutes = it => { const e = BY_ID[it.id]; return it.sets * (40 + REST[e.kind]) / 60; };
@@ -34,7 +36,8 @@ export function volume(routine, days) {
   return { v, freq };
 }
 
-export function analyze(routine, days, level) {
+export function analyze(routine, days, level, opt = {}) {
+  const budget = d => (opt.minutes || {})[d] || 0, favs = opt.favs || [];
   const checks = [];
   const add = (status, title, detail, fix) => checks.push({ status, title, detail, fix });
   const items = days.flatMap(d => (routine[d] || []).map(it => ({ ...it, day: d, e: BY_ID[it.id] }))).filter(x => x.e);
@@ -52,7 +55,8 @@ export function analyze(routine, days, level) {
   const have = new Set(items.map(x => x.e.pattern));
   const missing = Object.keys(PATTERNS).filter(p => !have.has(p));
   for (const p of missing) {
-    const sug = EXERCISES.find(e => e.pattern === p && (level === 'intermedio' || e.level === 'Principiante')) || EXERCISES.find(e => e.pattern === p);
+    const own = EXERCISES.filter(e => !opt.tools || e.tools.includes('bw') || e.tools.some(t => opt.tools.includes(t)));
+    const sug = own.find(e => e.pattern === p && (level !== 'principiante' || e.level === 'Principiante')) || own.find(e => e.pattern === p);
     const isPush = PUSH.includes(p), otherPush = isPush && PUSH.some(x => x !== p && have.has(x));
     add(p === 'core' || otherPush ? 'warn' : 'bad', `Falta: ${PATTERNS[p]}`,
       otherPush ? 'Ya tienes otro empuje; añadirlo completa el trabajo de hombro y pecho.' : 'Es uno de los movimientos básicos de una rutina completa.',
@@ -72,9 +76,9 @@ export function analyze(routine, days, level) {
   }
 
   // 4. volumen semanal por músculo
-  const low = GROUPS.filter(m => v[m] < lo), high = GROUPS.filter(m => v[m] > hi + 4);
+  const low = GROUPS.filter(m => v[m] < lo), high = GROUPS.filter(m => v[m] > ceil(m, hi));
   if (low.length) add('warn', 'Poco volumen en algunos músculos', `${low.map(m => MUSCLES[m].name).join(', ')}: menos de ${lo} series a la semana (contando las secundarias como media serie).`);
-  if (high.length) add('warn', 'Demasiado volumen', `${high.map(m => MUSCLES[m].name).join(', ')}: más de ${hi + 4} series a la semana. Más no siempre es mejor; cuesta recuperarse.`);
+  if (high.length) add('warn', 'Demasiado volumen', `${high.map(m => `${MUSCLES[m].name} (${Math.round(v[m])})`).join(', ')}: por encima de ${hi + 4} series a la semana. Más no siempre es mejor; cuesta recuperarse.`);
   if (!low.length && !high.length) add('ok', 'Volumen adecuado', `Todos los grupos principales entre ${lo} y ${hi} series semanales.`);
 
   // 5. frecuencia
@@ -97,11 +101,19 @@ export function analyze(routine, days, level) {
   if (clash.length) add('warn', 'Poco descanso entre sesiones', `Trabajas fuerte el mismo músculo dos días seguidos: ${clash.join(', ')}. Deja 48 h o alterna músculos.`);
   else add('ok', 'Descanso suficiente', 'Ningún músculo se trabaja fuerte dos días seguidos.');
 
-  // 7. duración
-  const long = days.filter(d => dayMinutes(routine[d] || []) > 70), short = days.filter(d => (routine[d] || []).length && dayMinutes(routine[d]) < 20);
+  // 7. duración (frente al tiempo que tienes cada día)
+  const over = days.filter(d => budget(d) && dayMinutes(routine[d] || []) > budget(d) + 5);
+  const under = days.filter(d => budget(d) && (routine[d] || []).length && dayMinutes(routine[d]) < budget(d) - 12);
+  for (const d of over) add('warn', `${DAY_NAMES[d]}: no cabe en ${budget(d)} min`, `Ahora dura unos ${Math.round(dayMinutes(routine[d]))} min. Ajustarlo quita series de los ejercicios pequeños primero.`, { fit: d, label: `Ajustar el ${DAY_NAMES[d].toLowerCase()} a ${budget(d)} min` });
+  if (under.length) add('info', 'Te sobra tiempo', `${under.map(d => `${DAY_NAMES[d]} (~${Math.round(dayMinutes(routine[d]))} de ${budget(d)} min)`).join(', ')}. Con «Ajustar» en cada día se suben series hasta llenar el tiempo.`);
+  const long = days.filter(d => !budget(d) && dayMinutes(routine[d] || []) > 70), short = days.filter(d => (routine[d] || []).length && dayMinutes(routine[d]) < 15);
   if (long.length) add('warn', 'Sesiones largas', `${long.map(d => `${DAY_NAMES[d]} (~${Math.round(dayMinutes(routine[d]))} min)`).join(', ')}. Por encima de 60–70 min baja la calidad; quita series o reparte.`);
-  if (short.length) add('warn', 'Sesiones muy cortas', `${short.map(d => DAY_NAMES[d]).join(', ')}: menos de 20 min. Puedes añadir algún ejercicio.`);
-  if (!long.length && !short.length && items.length) add('ok', 'Duración razonable', 'Todas las sesiones entre 20 y 70 minutos, con calentamiento y descansos.');
+  if (short.length) add('warn', 'Sesiones muy cortas', `${short.map(d => DAY_NAMES[d]).join(', ')}: menos de 15 min. Puedes añadir algún ejercicio.`);
+  if (!over.length && !long.length && !short.length && items.length) add('ok', 'Cabe en tu tiempo', days.some(budget) ? 'Cada sesión entra en los minutos que tienes ese día, con calentamiento y descansos.' : 'Todas las sesiones entre 15 y 70 minutos.');
+
+  // favoritos
+  const out = favs.filter(id => BY_ID[id] && !items.some(x => x.id === id));
+  for (const id of out) add('info', `Favorito fuera: ${BY_ID[id].name}`, 'Lo tienes marcado como favorito pero no está en ninguna sesión.', days.length && { id, day: lightest(), label: `Añadirlo el ${DAY_NAMES[lightest()].toLowerCase()}` });
 
   // 8. orden
   const badOrder = days.filter(d => { const l = (routine[d] || []).map(it => BY_ID[it.id]?.kind); const firstSmall = l.findIndex(k => k === 'aislamiento' || k === 'core'); return firstSmall >= 0 && l.slice(firstSmall).some(k => k === 'compuesto' || k === 'potencia'); });
@@ -121,10 +133,11 @@ export function analyze(routine, days, level) {
 }
 
 // ¿Encaja este ejercicio en este día? Devuelve una etiqueta corta.
-export function fit(id, day, routine, days, level) {
+export function fit(id, day, routine, days, level, tools) {
   const e = BY_ID[id], list = routine[day] || [];
   if (list.some(it => it.id === id)) return { s: 'warn', t: 'Ya está este día' };
   if (level === 'principiante' && e.level === 'Intermedio') return { s: 'info', t: 'Requiere técnica' };
+  if (tools && !e.tools.includes('bw') && !e.tools.some(t => tools.includes(t))) return { s: 'info', t: 'No tienes el material' };
   const pats = new Set(days.flatMap(d => (routine[d] || []).map(it => BY_ID[it.id]?.pattern)));
   if (!pats.has(e.pattern) && PATTERNS[e.pattern]) return { s: 'ok', t: 'Completa tu rutina' };
   if (list.some(it => BY_ID[it.id]?.pattern === e.pattern)) return { s: 'warn', t: 'Repite movimiento del día' };

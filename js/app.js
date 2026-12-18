@@ -49,13 +49,13 @@ import { DAY_NAMES, fit } from './analisis.js';
     const chips = lvl => Object.entries(e.work).filter(([, l]) => l === lvl)
       .map(([id]) => `<button class="chip ${lvl}" data-m="${id}" aria-pressed="${st.focus === id}"><span class="sw"></span>${esc(MUSCLES[id].name)}</button>`).join('');
     $('info').innerHTML = `
-      <h3 class="xt">${esc(e.name)}</h3>
+      <div class="xth"><h3 class="xt">${esc(e.name)}</h3>${(() => { const fv = (Store.get().favs || []).includes(e.id); return `<button class="seg favb" data-fav aria-pressed="${fv}">${fv ? '★ Favorito' : '☆ Marcar favorito'}</button>`; })()}</div>
       <p class="sub">${esc(e.equipLabel)} · ${esc(e.level)}</p>
       <div class="dose">${Object.values(e.dose).map(d => `<span>${esc(d)}</span>`).join('')}</div>
       <h2>Músculos que trabaja</h2>
       <p class="lg"><span class="sw" style="--c:var(--m1)"></span>Principales <span class="sw" style="--c:var(--m2)"></span>Secundarios · toca uno para resaltarlo</p>
       <div class="chips">${chips('p')}${chips('s')}</div>
-      <div class="toR"><span>Añadir a mi rutina:</span>${Store.get().profile.days.slice().sort((a, b) => a - b).map(d => { const r = Store.get(); const has = (r.routine[d] || []).some(x => x.id === e.id); const f = fit(e.id, d, r.routine, r.profile.days, r.profile.level); return `<button class="seg" data-addday="${d}" title="${esc(f.t)}" aria-pressed="${has}">${DAY_NAMES[d].slice(0, 3)}${has ? ' ✓' : ''}</button>`; }).join('')}<a href="#rutina">Ver rutina</a></div>
+      <div class="toR"><span>Añadir a mi rutina:</span>${Store.get().profile.days.slice().sort((a, b) => a - b).map(d => { const r = Store.get(); const has = (r.routine[d] || []).some(x => x.id === e.id); const f = fit(e.id, d, r.routine, r.profile.days, r.profile.level, r.profile.tools); return `<button class="seg" data-addday="${d}" title="${esc(f.t)}" aria-pressed="${has}">${DAY_NAMES[d].slice(0, 3)}${has ? ' ✓' : ''}</button>`; }).join('')}<a href="#rutina">Ver rutina</a></div>
       <h2>Cómo se hace</h2>
       <ol>${e.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
       <h2>Errores típicos</h2>
@@ -79,6 +79,7 @@ import { DAY_NAMES, fit } from './analisis.js';
   $('speed').addEventListener('click', ev => { const b = ev.target.closest('[data-s]'); if (!b) return; st.speed = SPEEDS[+b.dataset.s].v; drawSpeeds(); save(); });
   $('play').addEventListener('click', () => { st.playing = !st.playing; drawPlay(); });
   $('info').addEventListener('click', ev => {
+    if (ev.target.closest('[data-fav]')) { const id = EXERCISES[st.ex].id; Store.set(x => { const f = new Set(x.favs); f.has(id) ? f.delete(id) : f.add(id); x.favs = [...f]; }); return; }
     const a = ev.target.closest('[data-addday]'); if (!a) return;
     const e = EXERCISES[st.ex], d = +a.dataset.addday;
     Store.set(x => { const l = (x.routine[d] ||= []); const j = l.findIndex(it => it.id === e.id); if (j >= 0) l.splice(j, 1); else l.push({ id: e.id, sets: e.sets, reps: e.reps }); });
@@ -143,11 +144,11 @@ import { DAY_NAMES, fit } from './analisis.js';
 
   // Ayuda (hoja inferior)
   const HELP = {
-    ejercicios: ['Ejercicios', ['Elige un ejercicio arriba o fíltralos por material y músculo.', 'La figura repite el movimiento: los músculos principales se encienden en rojo y los secundarios en naranja durante el esfuerzo.', 'Pausa, cambia la velocidad o gira la figura (botones o arrastrando).', 'Toca un músculo para resaltarlo solo a él.', 'Con los botones de los días lo añades a tu rutina.']],
-    rutina: ['Rutina', ['Cada tarjeta es un día de entreno (los días se eligen en Progreso).', 'Añade ejercicios, cambia series y repeticiones y ordénalos.', 'Arriba ves la nota de la rutina y qué conviene cambiar: movimientos básicos, empuje y tirón, volumen por músculo, frecuencia, descanso, duración y orden.', 'Cuando falta algo, un botón lo añade por ti.']],
+    ejercicios: ['Ejercicios', ['Elige un ejercicio arriba o fíltralos por material y músculo.', 'La figura repite el movimiento: los músculos principales se encienden en rojo y los secundarios en naranja durante el esfuerzo.', 'Pausa, cambia la velocidad o gira la figura (botones o arrastrando).', 'Toca un músculo para resaltarlo solo a él.', 'Con los botones de los días lo añades a tu rutina.', 'Marca con ★ tus favoritos: la rutina automática los incluye siempre.']],
+    rutina: ['Rutina', ['«Crear rutina automática» monta la semana con tus días, el tiempo de cada día, tu material, tu nivel y tus favoritos. «Deshacer» recupera la anterior.', 'En cada día eliges los minutos que tienes; «Ajustar» quita o añade series para que quepa.', 'Cada tarjeta es un día de entreno (los días se eligen en Progreso).', 'Añade ejercicios, cambia series y repeticiones y ordénalos.', 'Arriba ves la nota de la rutina y qué conviene cambiar: movimientos básicos, empuje y tirón, volumen por músculo, frecuencia, descanso, duración y orden.', 'Cuando falta algo, un botón lo añade por ti.']],
     diario: ['Diario', ['Apunta lo que comes en cada comida con el buscador de alimentos y ajusta los gramos.', 'Verás calorías, proteínas, hidratos, grasas, fibra y fruta y verdura frente a tu objetivo, con una nota del día.', 'Abajo, la media de los últimos 7 días y el efecto previsto en tu peso.', 'Desde Menú puedes apuntar un día entero del menú generado.']],
     menu: ['Menú', ['Pulsa «Elegir alimentos» y marca los que te gustan y los que no (hay buscador y categorías).', 'Con «Usar solo los alimentos que me gustan», el menú solo usa esos (más aceite, cebolla y tomate).', 'Si falta algún tipo de alimento para una comida, te lo dice.', 'Las cantidades se ajustan a tus calorías y proteína. Incluye recetas y lista de la compra.']],
-    progreso: ['Progreso', ['Rellena tu perfil y tus días de entreno.', 'Apunta tu peso y tus medidas: verás IMC, grasa estimada y la tendencia.', 'Las calorías y macros objetivo salen de aquí y las usan el Menú y el Diario.', 'Los datos se guardan solo en este dispositivo.']],
+    progreso: ['Progreso', ['Rellena tu perfil: objetivo (también perder grasa y ganar músculo a la vez), días exactos de entreno, actividad, nivel, material y comidas al día.', 'Apunta tu peso y tus medidas: verás IMC, grasa estimada y la tendencia.', 'Las calorías y macros objetivo salen de aquí y las usan el Menú y el Diario.', 'Los datos se guardan solo en este dispositivo.']],
   };
   function openHelp() {
     const [t, items] = HELP[cur];

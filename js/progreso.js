@@ -50,12 +50,21 @@ import * as S from './store.js';
             <label>Sexo<select data-p="sex"><option value="h"${p.sex === 'h' ? ' selected' : ''}>Hombre</option><option value="m"${p.sex === 'm' ? ' selected' : ''}>Mujer</option></select></label>
             <label>Edad<input data-p="age" type="number" min="14" max="99" value="${p.age}"></label>
             <label>Altura (cm)<input data-p="height" type="number" min="120" max="230" value="${p.height}"></label>
-            <label>Actividad<select data-p="activity">${S.ACTIVITY.map(a => `<option value="${a.v}"${a.v === p.activity ? ' selected' : ''}>${a.l}</option>`).join('')}</select></label>
-            <label class="full">Objetivo<select data-p="goal">${Object.entries(S.GOALS).map(([k, g]) => `<option value="${k}"${k === p.goal ? ' selected' : ''}>${g.l}</option>`).join('')}</select></label>
           </div>
-          <p class="lbl">Días de entreno <small>(esos días el menú lleva más hidratos)</small></p>
-          <div class="days">${DAYS.map((x, i) => `<button data-day="${i}" aria-pressed="${p.days.includes(i)}">${x}</button>`).join('')}</div>
-          ${t ? `<p class="small">Metabolismo basal ${n0(t.bmr)} kcal · gasto diario ${n0(t.tdee)} kcal (Mifflin-St Jeor). Proteína 1,8 g/kg y grasa 0,9 g/kg; el resto, hidratos.</p>` : ''}
+          <p class="lbl">Objetivo</p>
+          <div class="goals">${Object.entries(S.GOALS).map(([k, g]) => `<button class="seg goal" data-goal="${k}" aria-pressed="${k === p.goal}"><b>${g.l}</b><span>${g.d}</span></button>`).join('')}</div>
+          <p class="lbl">Días de entreno <small>· ${p.days.length} ${p.days.length === 1 ? 'día' : 'días'} a la semana</small></p>
+          <div class="days">${DAYS.map((x, i) => `<button data-day="${i}" aria-pressed="${p.days.includes(i)}" aria-label="${['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'][i]}">${x}</button>`).join('')}</div>
+          <p class="small">El tiempo de cada sesión se elige en Rutina. Los días de entreno el menú lleva más hidratos.</p>
+          <div class="form" style="margin-top:12px">
+            <label class="full">Actividad fuera del entreno<select data-p="activity">${S.ACTIVITY.map(a => `<option value="${a.v}"${a.v === p.activity ? ' selected' : ''}>${a.l}</option>`).join('')}</select></label>
+            <label class="full">Experiencia entrenando<select data-p="level">${Object.entries(S.LEVELS).map(([k, l]) => `<option value="${k}"${k === p.level ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+          </div>
+          <p class="lbl">Material que tengo <small>(el peso corporal siempre cuenta)</small></p>
+          <div class="row">${Object.entries(S.TOOLS).map(([k, l]) => `<button class="seg" data-tool="${k}" aria-pressed="${p.tools.includes(k)}">${l}</button>`).join('')}</div>
+          <p class="lbl">Comidas al día</p>
+          <div class="row">${[3, 4, 5].map(n => `<button class="seg" data-meals="${n}" aria-pressed="${p.meals === n}">${n}</button>`).join('')}</div>
+          ${t ? `<p class="small">Metabolismo basal ${n0(t.bmr)} kcal × actividad + entreno (${n0(t.train)} kcal/día de media) = gasto ${n0(t.tdee)} kcal. Objetivo ${n0(t.kcal)} kcal con ${String((S.GOALS[p.goal] || S.GOALS.mantener).prot).replace('.', ',')} g de proteína por kg y 0,9 g de grasa por kg; el resto, hidratos.</p>` : ''}
         </section>
       </div>
 
@@ -109,7 +118,11 @@ import * as S from './store.js';
   });
   root.addEventListener('click', ev => {
     const day = ev.target.closest('[data-day]');
-    if (day) { const i = +day.dataset.day; S.set(d => { const s = new Set(d.profile.days); s.has(i) ? s.delete(i) : s.add(i); d.profile.days = [...s].sort(); }); }
+    if (day) { const i = +day.dataset.day; S.set(d => { const s = new Set(d.profile.days); s.has(i) ? s.delete(i) : s.add(i); d.profile.days = [...s].sort(); d.profile.minutes[i] ||= 45; }); }
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.goal) S.set(d => { d.profile.goal = b.dataset.goal; });
+    if (b.dataset.tool) S.set(d => { const s = new Set(d.profile.tools); s.has(b.dataset.tool) ? s.delete(b.dataset.tool) : s.add(b.dataset.tool); d.profile.tools = [...s]; });
+    if (b.dataset.meals) S.set(d => { d.profile.meals = +b.dataset.meals; });
     if (ev.target.id === 'clear') S.clearSample();
   });
   root.addEventListener('submit', ev => {

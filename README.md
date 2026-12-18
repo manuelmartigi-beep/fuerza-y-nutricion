@@ -6,11 +6,11 @@ App web instalable (PWA), en español, para entrenar en casa con mancuernas, ket
 
 Demo funcional (pendiente de aprobación para la versión completa), con la misma interfaz que Taller de Guitarra: columna única, tarjetas y barra inferior.
 
-- **Ejercicios:** 10 ejercicios con una figura articulada en SVG que se puede girar; músculos principales en rojo y secundarios en naranja durante el esfuerzo. Filtros por material y músculo.
-- **Rutina:** rutina semanal con análisis automático (patrones básicos, empuje/tirón, volumen por músculo, frecuencia, descanso, duración, orden y nivel) y propuestas de arreglo (`js/analisis.js`).
+- **Ejercicios:** 14 ejercicios (marca tus favoritos con ★) con una figura articulada en SVG que se puede girar; músculos principales en rojo y secundarios en naranja durante el esfuerzo. Filtros por material y músculo.
+- **Rutina:** rutina semanal con análisis automático (patrones básicos, empuje/tirón, volumen por músculo, frecuencia, descanso, duración, orden y nivel) y propuestas de arreglo (`js/analisis.js`). Tiempo disponible por día con ajuste automático de series y «Crear rutina automática» según días, tiempo, material, nivel y favoritos (`js/plan.js`).
 - **Diario:** apunta lo que comes en cada comida; la app calcula calorías, macros, fibra y fruta y verdura y valora el día y la semana frente a tu objetivo (`js/nutri.js`).
-- **Menú:** 141 alimentos con buscador; marcas los que te gustan y el menú semanal se monta solo con ellos, con cantidades ajustadas a tus calorías y proteína, recetas y lista de la compra.
-- **Progreso:** perfil, peso con tendencia, IMC, % de grasa estimado, perímetros y calorías objetivo (Mifflin-St Jeor).
+- **Menú:** 141 alimentos con buscador; marcas los que te gustan y el menú semanal se monta solo con ellos, con cantidades ajustadas a tus calorías y proteína, totales de cada día frente al objetivo, recetas y lista de la compra.
+- **Progreso:** perfil (objetivo: perder grasa, perder grasa y ganar músculo a la vez, mantener o ganar; días exactos de entreno; actividad; nivel; material; 3, 4 o 5 comidas al día), peso con tendencia, IMC, % de grasa estimado, perímetros y calorías objetivo (Mifflin-St Jeor).
 
 ## Cómo probarla
 
@@ -26,7 +26,7 @@ python3 -m http.server 8000
 - `js/figure.js`: esqueleto, cinemática, catálogo de músculos y dibujo SVG.
 - `js/exercises.js`: biblioteca de ejercicios (fotogramas clave, fases, músculos, técnica).
 - `js/app.js`: interfaz de ejercicios, navegación y ayuda.
-- `js/rutina.js`, `js/analisis.js`: rutina y su análisis.
+- `js/rutina.js`, `js/analisis.js`, `js/plan.js`: rutina, su análisis y la rutina automática ajustada al tiempo.
 - `js/foods.js`, `js/nutri.js`, `js/nutricion.js`, `js/diario.js`: alimentos, cálculos, menú y diario.
 - `js/progreso.js`, `js/store.js`: perfil, medidas y datos guardados en el dispositivo.
 - `sw.js`, `manifest.webmanifest`: instalación y uso sin conexión.

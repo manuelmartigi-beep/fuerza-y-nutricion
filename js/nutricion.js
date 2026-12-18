@@ -1,7 +1,7 @@
 // Menú semanal: tus alimentos (me gusta / no me gusta), generador de menús con esos alimentos,
 // recetas, lista de la compra y paso al diario.
 import * as S from './store.js';
-import { FOODS, CATS, MEALS, RECIPES, PANTRY, macros, qty, has, norm } from './foods.js';
+import { FOODS, CATS, mealsFor, RECIPES, PANTRY, macros, qty, has, norm } from './foods.js';
 import { dayTargets } from './nutri.js';
 
 {
@@ -27,7 +27,7 @@ import { dayTargets } from './nutri.js';
     com: [['prot', i => has(i, 'p'), 'una proteína (carne, pescado, huevo, legumbre…)'], ['carb', i => has(i, 'c'), 'un hidrato (arroz, pasta, patata, pan…)'], ['veg', i => has(i, 'v'), 'una verdura']],
     mer: [['prot', i => has(i, 'd') || has(i, 'pb'), 'un lácteo o proteína ligera'], ['extra', i => has(i, 'f') || has(i, 'n'), 'una fruta o frutos secos']],
   };
-  NEED.cen = NEED.com;
+  NEED.cen = NEED.com; NEED.alm = NEED.mer;
   const DEFAULTS = { prot: ['huevo', 'pollo', 'yogur'], carb: ['pan', 'arroz', 'avena'], fruit: ['manzana', 'platano'], veg: ['lechuga', 'tomate', 'calabacin'], extra: ['manzana', 'almendras'] };
 
   function pick(cands, used, r) {
@@ -74,7 +74,7 @@ import { dayTargets } from './nutri.js';
       ing[e] = cl((K - m[0]) / (v(e)[0] / 100), has(e, 'n') ? 10 : 80, has(e, 'n') ? 30 : 250);
     }
     for (const id in ing) ing[id] = roundG(id, ing[id]);
-    const main = { des: got.carb, mer: got.prot, com: got.prot, cen: got.prot }[meal.id];
+    const main = meal.id === 'des' ? got.carb : got.prot;
     const others = Object.keys(ing).filter(i => i !== main && i !== 'aceite').map(i => FOODS[i].n.toLowerCase());
     const name = FOODS[main].n + (others.length ? ' con ' + (others.length > 1 ? others.slice(0, -1).join(', ') + ' y ' : '') + others[others.length - 1] : '');
     return { name, ing, steps: steps(meal.id, got) };
@@ -93,8 +93,8 @@ import { dayTargets } from './nutri.js';
     const usedR = {}, usedF = {}, warn = new Set(), prev = {}, days = [];
     for (let i = 0; i < 7; i++) {
       const T = dayTargets(i); if (!T) return null;
-      const meals = MEALS.map(meal => {
-        const cands = RECIPES.filter(x => x.m.includes(meal.id) && Object.keys(x.i).every(ok) && prev[meal.id] !== x.n && (usedR[x.n] || 0) < 2);
+      const meals = mealsFor(d.profile.meals).map(meal => {
+        const cands = RECIPES.filter(x => (x.m.includes(meal.id) || (meal.id === 'alm' && x.m.includes('mer'))) && Object.keys(x.i).every(ok) && prev[meal.id] !== x.n && (usedR[x.n] || 0) < 2);
         let out;
         if (cands.length && r() < .45) {
           const rc = cands[Math.floor(r() * cands.length)];
@@ -169,7 +169,9 @@ import { dayTargets } from './nutri.js';
       </section>
 
       <section class="card">
-        <h3>${DAYS[ui.day]}</h3><p class="muted">${T.training ? 'Día de entreno' : 'Día de descanso'} · ${n0(D.tot[0])} de ${n0(T.kcal)} kcal · fibra ${n0(D.tot[4])} g</p>
+        <h3>${DAYS[ui.day]} · ${T.training ? 'día de entreno' : 'día de descanso'}</h3>
+        <p class="big">Total: ${n0(D.tot[0])} kcal · P ${n0(D.tot[1])} g · H ${n0(D.tot[2])} g · G ${n0(D.tot[3])} g</p>
+        <p class="muted">Objetivo ${n0(T.kcal)} kcal · fibra ${n0(D.tot[4])} g</p>
         <div class="mbars">${bar('Proteínas', D.tot[1], T.prot, 'p')}${bar('Hidratos', D.tot[2], T.carb, 'c')}${bar('Grasas', D.tot[3], T.fat, 'g')}</div>
       </section>
       ${D.meals.map(m => `
@@ -178,6 +180,14 @@ import { dayTargets } from './nutri.js';
           <ul class="ing">${Object.entries(m.ing).map(([id, g]) => `<li><span>${esc(FOODS[id].n)}${d.prefs[id] === 1 ? '' : PANTRY.includes(id) ? ' <em class="tag">despensa</em>' : ' <em class="tag sug">sugerido</em>'}</span><span>${qty(id, g)}</span><span>${n0(FOODS[id].v[0] * g / 100)} kcal</span></li>`).join('')}</ul>
           <ol class="steps">${m.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
         </details>`).join('')}
+      <section class="card total">
+        <h2>Total del ${DAYS[ui.day].toLowerCase()}</h2>
+        <p class="big">${n0(D.tot[0])} kcal · P ${n0(D.tot[1])} g · H ${n0(D.tot[2])} g · G ${n0(D.tot[3])} g</p>
+        <table><thead><tr><th></th><th>Total</th><th>Objetivo</th><th>Diferencia</th></tr></thead><tbody>
+          ${[['Calorías', D.tot[0], T.kcal, 'kcal'], ['Proteínas', D.tot[1], T.prot, 'g'], ['Hidratos', D.tot[2], T.carb, 'g'], ['Grasas', D.tot[3], T.fat, 'g'], ['Fibra', D.tot[4], 25, 'g']].map(([l, v, tg, u]) => `<tr><td>${l}</td><td>${n0(v)} ${u}</td><td>${l === 'Fibra' ? 'mín. ' : ''}${n0(tg)} ${u}</td><td>${(v - tg >= 0 ? '+' : '') + n0(v - tg)}</td></tr>`).join('')}
+        </tbody></table>
+        <p class="muted">Por comidas: ${D.meals.map(m => `${m.meal.l.toLowerCase()} ${n0(m.mac[0])}`).join(' · ')} kcal.</p>
+      </section>
       <p class="muted">Valores aproximados de tablas de composición de alimentos. Orientativo: no sustituye el consejo de un dietista-nutricionista.</p>`;
     drawCount();
   }
