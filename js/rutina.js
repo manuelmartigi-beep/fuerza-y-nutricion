@@ -66,7 +66,7 @@ import { shortAdvice } from './registro.js';
 
   root.addEventListener('click', ev => {
     const b = ev.target.closest('button,[data-open]'); if (!b) return;
-    if (b.dataset.open) { root.dispatchEvent(new CustomEvent('open-exercise', { bubbles: true, detail: b.dataset.open })); return; }
+    if (b.dataset.open) { root.dispatchEvent(new CustomEvent('open-exercise', { bubbles: true, detail: { id: b.dataset.open, back: { view: 'rutina', y: scrollY, label: 'Volver a la rutina' } } })); return; }
     if (b.id === 'gen') { S.set(d => { d.routinePrev = JSON.parse(JSON.stringify(d.routine)); d.routine = generate({ days: d.profile.days, minutes: d.profile.minutes, level: d.profile.level, tools: d.profile.tools, favs: d.favs }); }); return; }
     if (b.id === 'undo') { S.set(d => { d.routine = d.routinePrev; delete d.routinePrev; }); return; }
     if (b.dataset.fav) { const id = b.dataset.fav; S.set(d => { const f = new Set(d.favs); f.has(id) ? f.delete(id) : f.add(id); d.favs = [...f]; }); return; }

@@ -70,7 +70,7 @@ export function advice(e) {
 }
 
 // Sección del panel de ejercicio
-export function section(e) {
+export function section(e, back = '') {
   const A = advice(e), L = sessions(e.id), today = S.today();
   const todays = L.find(s => s.date === today);
   const sets = todays ? todays.sets : Array.from({ length: A.next.sets }, () => ({ kg: A.next.kg, reps: A.next.reps }));
@@ -78,12 +78,14 @@ export function section(e) {
   const first = L.find(s => topKg(s) > 0), lastS = L[L.length - 1];
   const trend = first && lastS && lastS !== first && topKg(lastS) > 0 ? `Fuerza estimada (1RM): ${nf(e1rm(first))} → ${nf(e1rm(lastS))} kg desde el ${new Date(first.date + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}.` : '';
   return `
-    <h2>Registro y progresión</h2>
+    ${back ? `<div class="backbar">${back}</div>` : ''}
+    <h2 id="reg">Registro y progresión</h2>
     <div class="adv k-${A.kind}"><b>${esc(A.short)}</b><p>${esc(A.text)}</p></div>
     <div class="logf" data-logf="${e.id}">
       <p class="small">${todays ? 'Sesión de hoy guardada; puedes corregirla.' : 'Hoy, con lo recomendado ya puesto: cambia lo que hayas hecho de verdad.'} Rango: ${A.R.lo}–${A.R.hi} ${A.R.time ? 'segundos' : 'repeticiones'}.</p>
-      ${sets.map((x, i) => `<div class="lsr"><span>Serie ${i + 1}</span>${kgOn ? `<label><input type="number" inputmode="decimal" min="0" step="0.5" value="${x.kg ?? ''}" data-lkg="${i}" aria-label="Kilos serie ${i + 1}"> kg</label><span>×</span>` : ''}<label><input type="number" inputmode="numeric" min="0" step="1" value="${x.reps ?? ''}" data-lreps="${i}" aria-label="${A.R.time ? 'Segundos' : 'Repeticiones'} serie ${i + 1}"> ${A.R.time ? 's' : 'rep.'}</label></div>`).join('')}
+      ${sets.map((x, i) => `<div class="lsr"><span>Serie ${i + 1}</span>${kgOn ? `<label><input type="number" inputmode="decimal" min="0" step="0.5" value="${x.kg || ''}" placeholder="0" data-lkg="${i}" aria-label="Kilos serie ${i + 1}"> kg</label><span>×</span>` : ''}<label><input type="number" inputmode="numeric" min="0" step="1" value="${x.reps ?? ''}" data-lreps="${i}" aria-label="${A.R.time ? 'Segundos' : 'Repeticiones'} serie ${i + 1}"> ${A.R.time ? 's' : 'rep.'}</label></div>`).join('')}
       <div class="row"><button class="seg sm" data-lset="-1" aria-label="Quitar una serie">− serie</button><button class="seg sm" data-lset="1" aria-label="Añadir una serie">+ serie</button><button class="main" data-lsave>${todays ? 'Guardar cambios' : 'Guardar sesión de hoy'}</button></div>
+      ${back && todays ? `<div class="row">${back}</div>` : ''}
     </div>
     ${L.length ? `<table class="lhist"><thead><tr><th>Fecha</th><th>Series</th><th></th></tr></thead><tbody>${L.slice(-8).reverse().map(s => `<tr><td>${new Date(s.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</td><td>${s.sets.map(x => kgOn && x.kg ? `${nf(x.kg)}×${x.reps}` : `${x.reps}${A.R.time ? ' s' : ''}`).join(' · ')}</td><td><button class="x" data-ldel="${s.date}" aria-label="Borrar la sesión del ${s.date}">✕</button></td></tr>`).join('')}</tbody></table>` : ''}
     ${trend ? `<p class="small">${trend}</p>` : ''}`;

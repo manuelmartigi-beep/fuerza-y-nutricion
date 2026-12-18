@@ -57,7 +57,7 @@ import { DAY_NAMES, fit } from './analisis.js';
       <p class="lg"><span class="sw" style="--c:var(--m1)"></span>Principales <span class="sw" style="--c:var(--m2)"></span>Secundarios · toca uno para resaltarlo</p>
       <div class="chips">${chips('p')}${chips('s')}</div>
       <div class="toR"><span>Añadir a mi rutina:</span>${Store.get().profile.days.slice().sort((a, b) => a - b).map(d => { const r = Store.get(); const has = (r.routine[d] || []).some(x => x.id === e.id); const f = fit(e.id, d, r.routine, r.profile.days, r.profile.level, r.profile.tools); return `<button class="seg" data-addday="${d}" title="${esc(f.t)}" aria-pressed="${has}">${DAY_NAMES[d].slice(0, 3)}${has ? ' ✓' : ''}</button>`; }).join('')}<a href="#rutina">Ver rutina</a></div>
-      ${Reg.section(e)}
+      ${Reg.section(e, st.back ? `<button class="seg back" data-back>← ${esc(st.back.label)}</button>` : '')}
       <h2>Cómo se hace</h2>
       <ol>${e.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
       <h2>Errores típicos</h2>
@@ -71,7 +71,8 @@ import { DAY_NAMES, fit } from './analisis.js';
     $('play').setAttribute('aria-label', st.playing ? 'Pausar' : 'Reproducir');
   }
 
-  function selectEx(i) {
+  function selectEx(i, keepBack) {
+    if (!keepBack) st.back = null;
     st.ex = i; st.time = 0; st.phase = -1; st.focus = null;
     drawTabs(); drawInfo(); save();
   }
@@ -81,6 +82,7 @@ import { DAY_NAMES, fit } from './analisis.js';
   $('speed').addEventListener('click', ev => { const b = ev.target.closest('[data-s]'); if (!b) return; st.speed = SPEEDS[+b.dataset.s].v; drawSpeeds(); save(); });
   $('play').addEventListener('click', () => { st.playing = !st.playing; drawPlay(); });
   $('info').addEventListener('click', ev => {
+    if (ev.target.closest('[data-back]')) { goBack(); return; }
     if (Reg.handle(ev, EXERCISES[st.ex])) return;
     if (ev.target.closest('[data-fav]')) { const id = EXERCISES[st.ex].id; Store.set(x => { const f = new Set(x.favs); f.has(id) ? f.delete(id) : f.add(id); x.favs = [...f]; }); return; }
     const a = ev.target.closest('[data-addday]'); if (!a) return;
@@ -88,7 +90,20 @@ import { DAY_NAMES, fit } from './analisis.js';
     Store.set(x => { const l = (x.routine[d] ||= []); const j = l.findIndex(it => it.id === e.id); if (j >= 0) l.splice(j, 1); else l.push({ id: e.id, sets: e.sets, reps: e.reps }); });
   });
   Store.onChange(() => drawInfo());
-  document.addEventListener('open-exercise', ev => { const i = EXERCISES.findIndex(e => e.id === ev.detail); if (i >= 0) { st.tool = ''; st.muscle = ''; drawFilters(); selectEx(i); } });
+  // Abrir un ejercicio desde otra pantalla (p. ej. la Rutina): recuerda de dónde vienes para volver al mismo sitio
+  document.addEventListener('open-exercise', ev => {
+    const det = typeof ev.detail === 'string' ? { id: ev.detail } : ev.detail;
+    const i = EXERCISES.findIndex(e => e.id === det.id);
+    if (i < 0) return;
+    st.back = det.back || null; st.tool = ''; st.muscle = ''; drawFilters(); selectEx(i, true);
+    if (st.back) requestAnimationFrame(() => setTimeout(() => document.getElementById('reg')?.scrollIntoView({ block: 'start' }), 30));
+  });
+  function goBack() {
+    const b = st.back; if (!b) return;
+    st.back = null; drawInfo();
+    location.hash = b.view;
+    requestAnimationFrame(() => setTimeout(() => scrollTo(0, b.y), 30));
+  }
   $('info').addEventListener('click', ev => { const b = ev.target.closest('[data-m]'); if (!b) return; st.focus = st.focus === b.dataset.m ? null : b.dataset.m; drawInfo(); });
   $('info').addEventListener('pointerover', ev => { const b = ev.target.closest('[data-m]'); if (b && ev.pointerType === 'mouse') st.hover = b.dataset.m; });
   $('info').addEventListener('pointerout', ev => { if (ev.target.closest('[data-m]')) st.hover = null; });
@@ -121,7 +136,7 @@ import { DAY_NAMES, fit } from './analisis.js';
   const VIEW_L = { ejercicios: 'Ejercicios', rutina: 'Rutina', diario: 'Diario', menu: 'Menú', progreso: 'Progreso' };
   const views = Object.keys(VIEW_L);
   $('nav').innerHTML = views.map(v => `<button data-nav="${v}">${ICONS[v]}<span>${VIEW_L[v]}</span></button>`).join('');
-  $('nav').addEventListener('click', ev => { const b = ev.target.closest('[data-nav]'); if (b) { location.hash = b.dataset.nav; scrollTo(0, 0); } });
+  $('nav').addEventListener('click', ev => { const b = ev.target.closest('[data-nav]'); if (b) { if (st.back && b.dataset.nav === st.back.view) { goBack(); return; } st.back = null; location.hash = b.dataset.nav; scrollTo(0, 0); } });
   let cur = 'ejercicios';
   function setSub() {
     const d = Store.get(), t = Store.targets();

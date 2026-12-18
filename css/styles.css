@@ -372,3 +372,7 @@ em.ok { color: var(--good) } em.warn { color: var(--warn) } em.info, em.neutral 
 .addb { margin-top: 8px }
 .addl .x { min-height: 28px; padding: 0 6px; margin-left: 2px }
 .tag.add { background: var(--acc-soft); color: var(--main) }
+
+.backbar { position: sticky; top: 8px; z-index: 5; margin: 10px 0 }
+.seg.back { background: var(--main); color: var(--main-fg); font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,.15) }
+#reg { scroll-margin-top: 70px }
