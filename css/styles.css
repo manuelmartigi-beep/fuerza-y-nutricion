@@ -376,3 +376,8 @@ em.ok { color: var(--good) } em.warn { color: var(--warn) } em.info, em.neutral 
 .backbar { position: sticky; top: 8px; z-index: 5; margin: 10px 0 }
 .seg.back { background: var(--main); color: var(--main-fg); font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,.15) }
 #reg { scroll-margin-top: 70px }
+
+.optb { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 10px }
+.optb .small { flex: 1 1 200px }
+.optmsg { background: color-mix(in srgb, var(--good) 12%, var(--panel)); border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; font-size: 14px }
+.optmsg ul { margin: 6px 0; padding-left: 20px }

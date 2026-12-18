@@ -121,3 +121,81 @@ export function generate({ days, minutes = {}, level = 'principiante', tools = [
   }
   return routine;
 }
+
+// Optimiza la rutina que ya tienes: sube el volumen de los músculos que se quedan cortos
+// (primero más series a lo que ya haces, luego un ejercicio nuevo donde quepa), baja el que
+// sobra, equilibra empuje y tirón y respeta el tiempo de cada día. Devuelve la rutina y los cambios.
+export function optimize(routine, { days, minutes = {}, level = 'principiante', tools = ['db', 'kb'], favs = [] }) {
+  const R = JSON.parse(JSON.stringify(routine)), changes = [];
+  const DN = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  const [lo, hi] = RANGE[level] || RANGE.principiante, max = MAX_SETS[level] || 4;
+  const budget = d => minutes[d] || 45;
+  const fits = (d, list) => dayMinutes(list) <= budget(d) + 2;
+  const okLevel = e => level !== 'principiante' || e.level === 'Principiante' || favs.includes(e.id);
+  for (const d of days) R[d] ||= [];
+  // 0) días que no caben: ajustar primero
+  for (const d of days) if (!fits(d, R[d])) { R[d] = fitToTime(R[d], budget(d), level, favs); changes.push(`Ajustado el ${DN[d]} a ${budget(d)} min`); }
+
+  const stuck = new Set();
+  for (let guard = 80; guard--;) {
+    const { v } = volume(R, days);
+    const m = GROUPS.filter(g => !stuck.has(g) && v[g] < lo).sort((a, b) => (v[a] - lo) - (v[b] - lo))[0];
+    if (!m) break;
+    // a) una serie más a un ejercicio que ya lo trabaja como principal, en un día con tiempo
+    const opts = days.flatMap(d => R[d].map((it, k) => ({ d, k, it }))).filter(({ d, k, it }) => BY_ID[it.id]?.work[m] === 'p' && it.sets < max && fits(d, R[d].map((x, j) => j === k ? { ...x, sets: x.sets + 1 } : x)))
+      .sort((a, b) => a.it.sets - b.it.sets);
+    if (opts.length) { const o = opts[0]; o.it.sets++; changes.push(`+1 serie de ${BY_ID[o.it.id].name} el ${DN[o.d]}`); continue; }
+    // b) un ejercicio nuevo para ese músculo en el día con más tiempo libre
+    const cands = EXERCISES.filter(e => e.work[m] === 'p' && available(e, tools) && okLevel(e)).sort((a, b) => (favs.includes(b.id) - favs.includes(a.id)) || (a.kind === 'compuesto' ? -1 : 1));
+    let placed = false;
+    const byFree = days.slice().sort((a, b) => (budget(b) - dayMinutes(R[b])) - (budget(a) - dayMinutes(R[a])));
+    for (const e of cands) {
+      for (const d of byFree) {
+        if (R[d].some(it => it.id === e.id) || R[d].length >= 7) continue;
+        for (const sets of [e.sets, 2]) {
+          const trial = sortDay([...R[d], { id: e.id, sets, reps: e.reps }]);
+          if (fits(d, trial)) { R[d] = trial; changes.push(`Añadido ${e.name} (${sets} series) el ${DN[d]}`); placed = true; break; }
+        }
+        if (placed) break;
+      }
+      if (placed) break;
+    }
+    if (!placed) stuck.add(m);
+  }
+  // c) quitar volumen donde sobra
+  const done = new Set();
+  for (let guard = 60; guard--;) {
+    const { v } = volume(R, days);
+    const m = GROUPS.find(g => !done.has(g) && v[g] > ceil(g, hi)); if (!m) break;
+    const it = days.flatMap(d => R[d]).filter(x => BY_ID[x.id]?.work[m] === 'p' && x.sets > 2).sort((a, b) => b.sets - a.sets)[0];
+    if (!it) { done.add(m); continue; }
+    it.sets--; changes.push(`−1 serie de ${BY_ID[it.id].name}`);
+  }
+  // d) tirón al menos al nivel del empuje
+  for (let guard = 12; guard--;) {
+    const all = days.flatMap(d => R[d].map(it => ({ d, it })));
+    const pat = p => all.filter(x => BY_ID[x.it.id]?.pattern === p);
+    const push = [...pat('empuje-h'), ...pat('empuje-v')], pull = pat('tiron-h');
+    const np = push.reduce((a, x) => a + x.it.sets, 0), nl = pull.reduce((a, x) => a + x.it.sets, 0);
+    if (!np || nl >= np * .8) break;
+    const up = pull.filter(x => x.it.sets < max && fits(x.d, R[x.d].map(y => y === x.it ? { ...y, sets: y.sets + 1 } : y))).sort((a, b) => a.it.sets - b.it.sets)[0];
+    if (up) { up.it.sets++; changes.push(`+1 serie de ${BY_ID[up.it.id].name} el ${DN[up.d]}`); continue; }
+    const row = EXERCISES.find(e => e.pattern === 'tiron-h' && available(e, tools));
+    const d = days.find(dd => !R[dd].some(it => BY_ID[it.id]?.pattern === 'tiron-h') && fits(dd, [...R[dd], { id: row.id, sets: 3 }]));
+    if (row && d != null) { R[d] = sortDay([...R[d], { id: row.id, sets: 3, reps: row.reps }]); changes.push(`Añadido ${row.name} el ${DN[d]}`); continue; }
+    // sin tiempo para más tirón: una serie menos de empuje
+    const vv = volume(R, days).v;
+    const down = push.filter(x => x.it.sets > 2 && !Object.entries(BY_ID[x.it.id].work).some(([g, l]) => l === 'p' && GROUPS.includes(g) && vv[g] - 1 < lo)).sort((a, b) => b.it.sets - a.it.sets)[0];
+    if (down) { down.it.sets--; changes.push(`−1 serie de ${BY_ID[down.it.id].name}`); continue; }
+    break;
+  }
+  // e) orden: grandes primero
+  for (const d of days) R[d] = sortDay(R[d]);
+  // resumen de cambios (agrupa las series sueltas)
+  const count = {};
+  for (const c of changes) count[c] = (count[c] || 0) + 1;
+  const summary = Object.entries(count).map(([c, n]) => n > 1 && c.startsWith('+1') ? c.replace('+1 serie', `+${n} series`) : n > 1 && c.startsWith('−1') ? c.replace('−1 serie', `−${n} series`) : c);
+  const { v } = volume(R, days);
+  const short = GROUPS.filter(g => v[g] < lo);
+  return { routine: R, changes: summary, short };
+}

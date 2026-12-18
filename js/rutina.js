@@ -2,14 +2,14 @@ import * as S from './store.js';
 import { EXERCISES } from './exercises.js';
 import { MUSCLES } from './figure.js';
 import { analyze, fit, dayMinutes, BY_ID, DAY_NAMES, GROUPS, ceil } from './analisis.js';
-import { generate, fitToTime } from './plan.js';
+import { generate, fitToTime, optimize } from './plan.js';
 import { shortAdvice } from './registro.js';
 
 {
   const root = document.getElementById('v-rutina');
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ICON = { ok: '✓', warn: '!', bad: '✕', info: 'i' };
-  let openAdd = null;
+  let openAdd = null, optMsg = null;
 
   function draw() {
     const d = S.get(), p = d.profile, days = p.days.slice().sort((a, b) => a - b), level = p.level || 'principiante';
@@ -56,7 +56,9 @@ import { shortAdvice } from './registro.js';
         <div class="rdays">${days.length ? days.map(dayCard).join('') : '<section class="card"><p>Marca tus días de entreno en <a href="#progreso">Mi progreso</a>.</p></section>'}</div>
         <section class="card ana">
           <div class="score ${A.score >= 85 ? 'good' : A.score >= 65 ? 'mid' : 'low'}"><b>${A.score}</b><div><h3>${A.verdict}</h3><p class="small">Revisión de la rutina según criterios generales de entrenamiento de fuerza.</p></div></div>
-          <ul class="checks">${A.checks.map(c => `<li class="s-${c.status}"><i>${ICON[c.status]}</i><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p>${c.fix ? (c.fix.fit != null ? `<button class="main" data-fit="${c.fix.fit}">${esc(c.fix.label)}</button>` : `<button class="main" data-add="${c.fix.id}" data-day="${c.fix.day}">${esc(c.fix.label)}</button>`) : ''}</div></li>`).join('')}</ul>
+          ${A.checks.some(c => c.status === 'warn' || c.status === 'bad') && days.length ? `<div class="optb"><button class="main" data-optim>Optimizar rutina</button><span class="small">Ajusta series y ejercicios para corregir los avisos, sin pasarse de tu tiempo. Se puede deshacer.</span></div>` : ''}
+          ${optMsg ? `<div class="optmsg"><b>${optMsg.changes.length ? 'Cambios aplicados' : 'No hay nada que cambiar sin pasarte de tu tiempo'}</b>${optMsg.changes.length ? `<ul>${optMsg.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}${optMsg.short.length ? `<p class="small">${esc(optMsg.short.map(m => MUSCLES[m].name).join(', '))}: no cabe más volumen en tus minutos. Sube el tiempo de algún día o añade un día.</p>` : ''}${d.routinePrev ? '<button class="seg sm" id="undo">Deshacer</button>' : ''}</div>` : ''}
+          <ul class="checks">${A.checks.map(c => `<li class="s-${c.status}"><i>${ICON[c.status]}</i><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p>${c.fix ? (c.fix.opt ? `<button class="main" data-optim>${esc(c.fix.label)}</button>` : c.fix.fit != null ? `<button class="main" data-fit="${c.fix.fit}">${esc(c.fix.label)}</button>` : `<button class="main" data-add="${c.fix.id}" data-day="${c.fix.day}">${esc(c.fix.label)}</button>`) : ''}</div></li>`).join('')}</ul>
           <h2 style="margin-top:14px">Series semanales por músculo</h2>
           <p class="small">Zona verde: ${A.lo}–${A.hi} series (nivel ${level}). Las secundarias cuentan como media serie.</p>
           <div class="vol">${GROUPS.map(m => `<div class="vr"><span>${esc(MUSCLES[m].name)}</span><div class="vt"><s style="left:${pct(A.lo)}%;width:${(pct(A.hi) - pct(A.lo)).toFixed(1)}%"></s><i class="${A.v[m] < A.lo ? 'lo' : A.v[m] > ceil(m, A.hi) ? 'hi' : ''}" style="width:${pct(A.v[m])}%"></i></div><b>${A.v[m].toLocaleString('es-ES', { maximumFractionDigits: 1 })}</b></div>`).join('')}</div>
@@ -67,8 +69,15 @@ import { shortAdvice } from './registro.js';
   root.addEventListener('click', ev => {
     const b = ev.target.closest('button,[data-open]'); if (!b) return;
     if (b.dataset.open) { root.dispatchEvent(new CustomEvent('open-exercise', { bubbles: true, detail: { id: b.dataset.open, back: { view: 'rutina', y: scrollY, label: 'Volver a la rutina' } } })); return; }
-    if (b.id === 'gen') { S.set(d => { d.routinePrev = JSON.parse(JSON.stringify(d.routine)); d.routine = generate({ days: d.profile.days, minutes: d.profile.minutes, level: d.profile.level, tools: d.profile.tools, favs: d.favs }); }); return; }
-    if (b.id === 'undo') { S.set(d => { d.routine = d.routinePrev; delete d.routinePrev; }); return; }
+    if (b.dataset.optim != null) {
+      const d0 = S.get(), p = d0.profile;
+      const R = optimize(d0.routine, { days: p.days, minutes: p.minutes, level: p.level, tools: p.tools, favs: d0.favs || [] });
+      optMsg = { changes: R.changes, short: R.short };
+      S.set(d => { if (R.changes.length) { d.routinePrev = JSON.parse(JSON.stringify(d.routine)); d.routine = R.routine; } });
+      return;
+    }
+    if (b.id === 'gen') { optMsg = null; S.set(d => { d.routinePrev = JSON.parse(JSON.stringify(d.routine)); d.routine = generate({ days: d.profile.days, minutes: d.profile.minutes, level: d.profile.level, tools: d.profile.tools, favs: d.favs }); }); return; }
+    if (b.id === 'undo') { optMsg = null; S.set(d => { d.routine = d.routinePrev; delete d.routinePrev; }); return; }
     if (b.dataset.fav) { const id = b.dataset.fav; S.set(d => { const f = new Set(d.favs); f.has(id) ? f.delete(id) : f.add(id); d.favs = [...f]; }); return; }
     if (b.dataset.fit != null) { const day = +b.dataset.fit; S.set(d => { d.routine[day] = fitToTime(d.routine[day] || [], d.profile.minutes[day] || 45, d.profile.level, d.favs); }); return; }
     if (b.dataset.toggle != null) { const day = +b.dataset.toggle; openAdd = openAdd === day ? null : day; draw(); return; }
