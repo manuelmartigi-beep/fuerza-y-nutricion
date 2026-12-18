@@ -2,7 +2,7 @@
 // recetas, lista de la compra y paso al diario.
 import * as S from './store.js';
 import { FOODS, CATS, mealsFor, RECIPES, PANTRY, macros, qty, has, norm } from './foods.js';
-import { dayTargets } from './nutri.js';
+import { dayTargets, evaluatePlan } from './nutri.js';
 import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar.js';
 
 {
@@ -169,6 +169,20 @@ import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar
     });
   }
 
+  // Nota del menú importado: semana y cada día
+  function planEval(week, compact) {
+    const E = evaluatePlan(week);
+    if (E.score == null) return '';
+    const ICON = { ok: '✓', warn: '!', bad: '✕', info: 'i' };
+    const cls = x => x >= 85 ? 'good' : x >= 65 ? 'mid' : 'low';
+    return `<div class="peval">
+      <div class="score ${cls(E.score)}"><b>${E.score}</b><div><h3>${E.verdict}</h3><p class="small">Valoración según tu objetivo, tu peso y criterios generales de nutrición. Orientativo: si te lo ha pautado un especialista, manda su criterio.</p></div></div>
+      <div class="dscores">${E.days.map((e, i) => `<span class="${e ? cls(e.score) : ''}"><small>${DAYS[i].slice(0, 3)}</small><b>${e ? e.score : '–'}</b></span>`).join('')}</div>
+      <ul class="checks">${E.checks.map(c => `<li class="s-${c.status}"><i>${ICON[c.status]}</i><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p></div></li>`).join('')}</ul>
+      ${compact ? '' : (() => { const e = E.days[ui.day]; return e ? `<h2 style="margin-top:12px">El ${DAYS[ui.day].toLowerCase()}: ${e.score} · ${esc(e.verdict)}</h2><ul class="checks">${e.checks.filter(c => c.status !== 'ok').map(c => `<li class="s-${c.status}"><i>${ICON[c.status]}</i><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p></div></li>`).join('') || '<li class="s-ok"><i>✓</i><div><b>Todo en orden este día</b></div></li>'}</ul>` : ''; })()}
+    </div>`;
+  }
+
   function importCard(d) {
     const R = ui.imp?.review;
     if (ui.imp?.busy) return `<section class="card"><h2>Menú de un especialista</h2><p>Leyendo ${esc(ui.imp.busy)}…</p></section>`;
@@ -183,6 +197,8 @@ import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar
         <div class="degs week">${DAYS.map((x, i) => `<button class="deg${i === ui.rday ? ' r' : ''}" data-rday="${i}" aria-pressed="${i === ui.rday}"><b>${x.slice(0, 3)}</b><span>${n0(Object.values(R.week[i]).flat().reduce((a, it) => a + FOODS[it.f].v[0] * it.g / 100, 0))} kcal</span></button>`).join('')}</div>
         ${MEAL_ORDER.filter(m => (day[m] || []).length).map(m => `<div class="rv"><h3>${MEAL_L[m]}</h3><ul class="ing">${day[m].map((it, k) => `<li><span class="nm">${esc(FOODS[it.f].n)}${it.raw ? `<small>${esc(it.raw)}</small>` : ''}</span><label class="gi"><input type="number" min="0" step="5" value="${Math.round(it.g)}" data-ig="${m}:${k}" aria-label="Gramos de ${esc(FOODS[it.f].n)}"> g</label><button class="x" data-idel="${m}:${k}" aria-label="Quitar ${esc(FOODS[it.f].n)}">✕</button></li>`).join('')}</ul></div>`).join('') || '<p class="small">Este día no tiene comidas reconocidas.</p>'}
         ${unk.length ? `<div class="warnbox unk"><b>Sin reconocer${R.mode !== 'igual todos los días' ? ' este día' : ''}</b><p class="muted small">Elige el alimento más parecido o déjalo (agua, café, infusiones y especias no cuentan).</p>${unk.map(([u, i]) => `<div class="ur"><span>${esc(MEAL_L[u.meal] || '')}: «${esc(u.raw)}»</span><select data-umap="${i}"><option value="">Elegir alimento…</option>${opts}</select></div>`).join('')}</div>` : ''}
+        <h2 style="margin-top:14px">Valoración del menú</h2>
+        ${planEval(R.week, true)}
         <div class="row" style="margin-top:12px"><button class="main" id="impok"${n ? '' : ' disabled'}>Usar este menú</button><button id="impcancel">Cancelar</button></div>
       </section>`;
     }
@@ -229,6 +245,7 @@ import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar
         <div class="degs week">${days.map((x, i) => `<button class="deg${i === ui.day ? ' r' : ''}" data-d="${i}" aria-pressed="${i === ui.day}"><b>${DAYS[i].slice(0, 3)}</b><span>${n0(x.tot[0])} kcal</span><span>${x.T.training ? 'Entreno' : 'Descanso'}</span></button>`).join('')}</div>
         <div class="row" style="margin-top:10px">${useImp ? '' : '<button id="regen">Otra semana</button>'}<button id="shop" aria-expanded="${ui.list}">Lista de la compra</button><button class="main" id="todiary">Apuntar el ${DAYS[ui.day].toLowerCase()} en el diario</button></div>
         ${ui.msg ? `<p class="fb ok">${esc(ui.msg)}</p>` : ''}
+        ${useImp ? `<h2 style="margin-top:14px">Valoración del menú</h2>${planEval(d.imported.week)}` : ''}
         ${ui.list ? `<div class="shop">
           <div class="row"><h3 class="sp">Lista de la compra · 7 días</h3><button id="copy">Copiar</button></div>
           <div class="shopc">${list.map(x => `<div><h4>${x.c}</h4><ul>${x.items.map(([id, g]) => `<li><span>${esc(FOODS[id].n)}</span><b>${qty(id, g)}</b></li>`).join('')}</ul></div>`).join('')}</div>

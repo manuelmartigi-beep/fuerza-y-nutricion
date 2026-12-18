@@ -1,5 +1,6 @@
 import { EXERCISES } from './exercises.js';
 import { MUSCLES, poseAt, solve, render } from './figure.js';
+import * as Reg from './registro.js';
 import * as Store from './store.js';
 import { DAY_NAMES, fit } from './analisis.js';
 
@@ -56,6 +57,7 @@ import { DAY_NAMES, fit } from './analisis.js';
       <p class="lg"><span class="sw" style="--c:var(--m1)"></span>Principales <span class="sw" style="--c:var(--m2)"></span>Secundarios · toca uno para resaltarlo</p>
       <div class="chips">${chips('p')}${chips('s')}</div>
       <div class="toR"><span>Añadir a mi rutina:</span>${Store.get().profile.days.slice().sort((a, b) => a - b).map(d => { const r = Store.get(); const has = (r.routine[d] || []).some(x => x.id === e.id); const f = fit(e.id, d, r.routine, r.profile.days, r.profile.level, r.profile.tools); return `<button class="seg" data-addday="${d}" title="${esc(f.t)}" aria-pressed="${has}">${DAY_NAMES[d].slice(0, 3)}${has ? ' ✓' : ''}</button>`; }).join('')}<a href="#rutina">Ver rutina</a></div>
+      ${Reg.section(e)}
       <h2>Cómo se hace</h2>
       <ol>${e.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
       <h2>Errores típicos</h2>
@@ -79,6 +81,7 @@ import { DAY_NAMES, fit } from './analisis.js';
   $('speed').addEventListener('click', ev => { const b = ev.target.closest('[data-s]'); if (!b) return; st.speed = SPEEDS[+b.dataset.s].v; drawSpeeds(); save(); });
   $('play').addEventListener('click', () => { st.playing = !st.playing; drawPlay(); });
   $('info').addEventListener('click', ev => {
+    if (Reg.handle(ev, EXERCISES[st.ex])) return;
     if (ev.target.closest('[data-fav]')) { const id = EXERCISES[st.ex].id; Store.set(x => { const f = new Set(x.favs); f.has(id) ? f.delete(id) : f.add(id); x.favs = [...f]; }); return; }
     const a = ev.target.closest('[data-addday]'); if (!a) return;
     const e = EXERCISES[st.ex], d = +a.dataset.addday;
@@ -144,10 +147,10 @@ import { DAY_NAMES, fit } from './analisis.js';
 
   // Ayuda (hoja inferior)
   const HELP = {
-    ejercicios: ['Ejercicios', ['Elige un ejercicio arriba o fíltralos por material y músculo.', 'La figura repite el movimiento: los músculos principales se encienden en rojo y los secundarios en naranja durante el esfuerzo.', 'Pausa, cambia la velocidad o gira la figura (botones o arrastrando).', 'Toca un músculo para resaltarlo solo a él.', 'Con los botones de los días lo añades a tu rutina.', 'Marca con ★ tus favoritos: la rutina automática los incluye siempre.']],
+    ejercicios: ['Ejercicios', ['Elige un ejercicio arriba o fíltralos por material y músculo.', 'La figura repite el movimiento: los músculos principales se encienden en rojo y los secundarios en naranja durante el esfuerzo.', 'Pausa, cambia la velocidad o gira la figura (botones o arrastrando).', 'Toca un músculo para resaltarlo solo a él.', 'Con los botones de los días lo añades a tu rutina.', 'Marca con ★ tus favoritos: la rutina automática los incluye siempre.', 'En «Registro y progresión» apunta el peso y las repeticiones de cada serie: la app te dice si toca subir peso, subir repeticiones, repetir o bajar (doble progresión).']],
     rutina: ['Rutina', ['«Crear rutina automática» monta la semana con tus días, el tiempo de cada día, tu material, tu nivel y tus favoritos. «Deshacer» recupera la anterior.', 'En cada día eliges los minutos que tienes; «Ajustar» quita o añade series para que quepa.', 'Cada tarjeta es un día de entreno (los días se eligen en Progreso).', 'Añade ejercicios, cambia series y repeticiones y ordénalos.', 'Arriba ves la nota de la rutina y qué conviene cambiar: movimientos básicos, empuje y tirón, volumen por músculo, frecuencia, descanso, duración y orden.', 'Cuando falta algo, un botón lo añade por ti.']],
     diario: ['Diario', ['Lo más rápido: en Menú, pulsa «Me lo he comido» en cada comida. Aquí también puedes añadir alimentos con el buscador y ajustar los gramos.', 'Verás calorías, proteínas, hidratos, grasas, fibra y fruta y verdura frente a tu objetivo, con una nota del día.', 'Abajo, la media de los últimos 7 días y el efecto previsto en tu peso.', 'Desde Menú puedes apuntar un día entero del menú generado.']],
-    menu: ['Menú', ['Pulsa «Elegir alimentos» y marca los que te gustan y los que no (hay buscador y categorías).', 'Con «Usar solo los alimentos que me gustan», el menú solo usa esos (más aceite, cebolla y tomate).', 'Si falta algún tipo de alimento para una comida, te lo dice.', 'Las cantidades se ajustan a tus calorías y proteína; si un día se queda corto de proteína, añade un cazo de proteína en polvo en la merienda.', 'En cada comida desmarca lo que no hayas comido y pulsa «Me lo he comido» para apuntarlo en el diario.', 'Incluye recetas y lista de la compra.', '«Subir menú en PDF» lee el menú de tu dietista-nutricionista (en lista o en tabla), lo revisas y la app calcula calorías y macros de cada día y lo compara con tu objetivo.']],
+    menu: ['Menú', ['Pulsa «Elegir alimentos» y marca los que te gustan y los que no (hay buscador y categorías).', 'Con «Usar solo los alimentos que me gustan», el menú solo usa esos (más aceite, cebolla y tomate).', 'Si falta algún tipo de alimento para una comida, te lo dice.', 'Las cantidades se ajustan a tus calorías y proteína; si un día se queda corto de proteína, añade un cazo de proteína en polvo en la merienda.', 'En cada comida desmarca lo que no hayas comido y pulsa «Me lo he comido» para apuntarlo en el diario.', 'Incluye recetas y lista de la compra.', '«Subir menú en PDF» lee el menú de tu dietista-nutricionista (en lista o en tabla), lo revisas y la app calcula calorías y macros de cada día y lo compara con tu objetivo. Antes de usarlo verás su nota de cada día y de la semana.']],
     progreso: ['Progreso', ['Rellena tu perfil: objetivo (también perder grasa y ganar músculo a la vez), días exactos de entreno, actividad, nivel, material y comidas al día.', 'Apunta tu peso y tus medidas: verás IMC, grasa estimada y la tendencia.', 'Las calorías y macros objetivo salen de aquí y las usan el Menú y el Diario.', 'Los datos se guardan solo en este dispositivo.']],
   };
   function openHelp() {

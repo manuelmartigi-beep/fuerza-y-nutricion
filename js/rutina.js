@@ -3,6 +3,7 @@ import { EXERCISES } from './exercises.js';
 import { MUSCLES } from './figure.js';
 import { analyze, fit, dayMinutes, BY_ID, DAY_NAMES, GROUPS, ceil } from './analisis.js';
 import { generate, fitToTime } from './plan.js';
+import { shortAdvice } from './registro.js';
 
 {
   const root = document.getElementById('v-rutina');
@@ -22,7 +23,7 @@ import { generate, fitToTime } from './plan.js';
       const rows = list.map((it, i) => {
         const e = BY_ID[it.id]; if (!e) return '';
         return `<li class="rx">
-          <a class="rn" href="#ejercicios" data-open="${e.id}"><b>${favs.includes(e.id) ? '<span class="star" title="Favorito">★</span> ' : ''}${esc(e.name)}</b><small>${esc(e.equipLabel)}</small></a>
+          <a class="rn" href="#ejercicios" data-open="${e.id}"><b>${favs.includes(e.id) ? '<span class="star" title="Favorito">★</span> ' : ''}${esc(e.name)}</b><small>${esc(e.equipLabel)}</small><small class="nx">Próxima: ${esc(shortAdvice(e.id))}</small></a>
           <div class="st" aria-label="Series"><button data-act="dec" data-day="${day}" data-i="${i}" aria-label="Quitar una serie">−</button><span>${it.sets} <small>series</small></span><button data-act="inc" data-day="${day}" data-i="${i}" aria-label="Añadir una serie">+</button></div>
           <label class="rp"><span class="sr">Repeticiones</span><input value="${esc(it.reps)}" data-reps="${day}:${i}" aria-label="Repeticiones de ${esc(e.name)}"></label>
           <div class="mv"><button data-act="up" data-day="${day}" data-i="${i}" aria-label="Subir"${i ? '' : ' disabled'}>↑</button><button data-act="down" data-day="${day}" data-i="${i}" aria-label="Bajar"${i < list.length - 1 ? '' : ' disabled'}>↓</button><button data-act="del" data-day="${day}" data-i="${i}" aria-label="Quitar ${esc(e.name)}">✕</button></div>

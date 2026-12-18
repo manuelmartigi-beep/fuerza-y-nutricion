@@ -31,6 +31,7 @@ function sample() {
     diary: sampleDiary(),
     seed: 1,
     routine: sampleRoutine(),
+    log: sampleLog(),
   };
 }
 
@@ -39,6 +40,15 @@ function sampleDiary() {
   return {
     [iso(y)]: { des: [{ f: 'leche', g: 250 }, { f: 'avena', g: 50 }, { f: 'platano', g: 120 }], com: [{ f: 'lentejas', g: 300 }, { f: 'panblanco', g: 60 }, { f: 'manzana', g: 180 }], mer: [{ f: 'yogur', g: 125 }, { f: 'nueces', g: 20 }], cen: [{ f: 'tortilla', g: 200 }, { f: 'lechuga', g: 80 }, { f: 'tomate', g: 100 }, { f: 'aceite', g: 10 }, { f: 'cerveza', g: 330 }] },
     [t]: { des: [{ f: 'pan', g: 70 }, { f: 'aceite', g: 8 }, { f: 'tomate', g: 60 }, { f: 'jamon', g: 30 }], com: [{ f: 'pollo', g: 160 }, { f: 'arroz', g: 200 }, { f: 'pimiento', g: 80 }, { f: 'aceite', g: 10 }], mer: [], cen: [] },
+  };
+}
+
+function sampleLog() {
+  const ago = n => { const x = new Date(); x.setDate(x.getDate() - n); return iso(x); };
+  return {
+    'sentadilla-goblet': [{ date: ago(16), sets: [{ kg: 12, reps: 10 }, { kg: 12, reps: 9 }, { kg: 12, reps: 8 }] }, { date: ago(9), sets: [{ kg: 12, reps: 10 }, { kg: 12, reps: 10 }, { kg: 12, reps: 9 }] }, { date: ago(2), sets: [{ kg: 12, reps: 12 }, { kg: 12, reps: 12 }, { kg: 12, reps: 12 }] }],
+    'flexiones': [{ date: ago(9), sets: [{ kg: 0, reps: 9 }, { kg: 0, reps: 8 }, { kg: 0, reps: 7 }] }, { date: ago(2), sets: [{ kg: 0, reps: 10 }, { kg: 0, reps: 9 }, { kg: 0, reps: 8 }] }],
+    'remo-inclinado': [{ date: ago(9), sets: [{ kg: 10, reps: 12 }, { kg: 10, reps: 11 }, { kg: 10, reps: 10 }] }, { date: ago(2), sets: [{ kg: 10, reps: 12 }, { kg: 10, reps: 12 }, { kg: 10, reps: 11 }] }],
   };
 }
 
@@ -66,6 +76,7 @@ if (!data.profile.level) data.profile.level = 'principiante';
   p.meals ||= 4;
   p.minutes ||= Object.fromEntries(p.days.map(d => [d, 45]));
   data.favs ||= [];
+  data.log ||= {};
 }
 
 export const get = () => data;

@@ -34,12 +34,12 @@ const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 
 // Valora un día frente a tu objetivo. Criterios generales: calorías ±10 %, proteína ≥ 1,6 g/kg,
 // grasa 20–35 % de las calorías, fibra ≥ 25 g, ≥ 400 g de fruta y verdura, poco azúcar y alcohol.
-export function evaluate(day, wd) {
+export function evaluate(day, wd, opt = {}) {
   const T = dayTargets(wd), t = totals(day), kg = S.lastWeight(), goal = S.get().profile.goal;
   const checks = [];
   const add = (status, title, detail) => checks.push({ status, title, detail });
   if (!T || !t.n) return { t, T, checks, score: null, verdict: 'Aún no has apuntado nada' };
-  const done = t.meals >= nMeals() - 1;
+  const done = opt.plan || t.meals >= nMeals() - 1;
   if (!done) add('info', 'Día sin completar', `Llevas ${t.meals} de ${nMeals()} comidas apuntadas. La valoración es provisional.`);
 
   const diff = t.kcal - T.kcal, rel = diff / T.kcal;
@@ -65,7 +65,7 @@ export function evaluate(day, wd) {
   else if (t.junk > 0) add('ok', 'Azúcar y alcohol con moderación', `${Math.round(t.junk)} kcal.`);
 
   const score = Math.max(0, 100 - checks.reduce((a, c) => a + (c.status === 'bad' ? 18 : c.status === 'warn' ? 8 : 0), 0));
-  const verdict = !done ? 'Día en curso: valoración provisional' : score >= 85 ? 'Día válido para tu objetivo' : score >= 65 ? 'Casi: con algún ajuste' : 'No ayuda a tu objetivo';
+  const verdict = opt.plan ? (score >= 85 ? 'Día adecuado' : score >= 65 ? 'Mejorable' : 'Poco adecuado') : !done ? 'Día en curso: valoración provisional' : score >= 85 ? 'Día válido para tu objetivo' : score >= 65 ? 'Casi: con algún ajuste' : 'No ayuda a tu objetivo';
   return { t, T, checks, score, verdict, done };
 }
 
@@ -99,4 +99,53 @@ export function week(endDate) {
     msg = status === 'ok' ? 'Estás manteniendo el peso.' : perWeek > 0 ? 'Tiendes a subir de peso.' : 'Tiendes a bajar de peso.';
   }
   return { days: out, logged: logged.length, avg, avgP, perWeek, status, msg };
+}
+
+// Valora un menú semanal completo (por ejemplo, el de un especialista) frente a tu objetivo.
+export function evaluatePlan(weekPlan) {
+  const P = S.get().profile, goal = P.goal, kg = S.lastWeight(), TT = S.targets();
+  const days = weekPlan.map((day, i) => Object.values(day || {}).some(l => l.length) ? evaluate(day, i, { plan: true }) : null);
+  const filled = days.filter(Boolean);
+  const checks = [];
+  const add = (status, title, detail) => checks.push({ status, title, detail });
+  if (!filled.length || !TT) return { score: null, verdict: 'Sin datos', days, checks };
+  if (filled.length < 7) add('info', `${filled.length} de 7 días con menú`, 'La valoración semanal se hace con los días que tienen comidas.');
+
+  const avg = k => filled.reduce((a, e) => a + e.t[k], 0) / filled.length;
+  const kcal = avg('kcal'), prot = avg('p'), fib = avg('fib'), fv = avg('fv');
+  const kgWeek = (kcal - TT.tdee) * 7 / 7700;
+  const fmt = x => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',');
+  // ritmo esperado según el objetivo (kg por semana)
+  const R = { perder: [-1, -.25], recomp: [-.5, 0], mantener: [-.2, .2], ganar: [.1, .4] }[goal] || [-.2, .2];
+  const goalName = (S.GOALS[goal] || {}).l || goal;
+  if (kgWeek >= R[0] && kgWeek <= R[1]) add('ok', 'Encaja con tu objetivo', `${goalName}: media de ${Math.round(kcal)} kcal al día, con un efecto previsto de ${fmt(kgWeek)} kg por semana.`);
+  else if (kgWeek < R[0]) add(kgWeek < R[0] - .4 ? 'bad' : 'warn', 'Demasiado poca energía para tu objetivo', `Media de ${Math.round(kcal)} kcal frente a un gasto de ${Math.round(TT.tdee)}: unos ${fmt(kgWeek)} kg por semana. ${goal === 'ganar' ? 'Así no se gana músculo.' : 'Un déficit tan grande cuesta mantener el músculo y el rendimiento.'}`);
+  else add(kgWeek > R[1] + .4 ? 'bad' : 'warn', 'Más energía de la que pide tu objetivo', `Media de ${Math.round(kcal)} kcal frente a un gasto de ${Math.round(TT.tdee)}: unos ${fmt(kgWeek)} kg por semana. ${goal === 'perder' || goal === 'recomp' ? 'Así es difícil perder grasa.' : ''}`);
+
+  const gkg = kg ? prot / kg : 0, need = goal === 'recomp' ? 2 : 1.6;
+  if (gkg >= need) add('ok', 'Proteína suficiente', `${Math.round(prot)} g al día de media (${gkg.toFixed(1).replace('.', ',')} g por kg).`);
+  else add(gkg < 1.2 ? 'bad' : 'warn', 'Proteína algo baja', `${Math.round(prot)} g al día (${gkg.toFixed(1).replace('.', ',')} g por kg); para tu objetivo conviene ${need.toString().replace('.', ',')} g por kg o más.`);
+
+  // reparto de la proteína: comidas principales con 20 g o más
+  const mains = filled.flatMap((e, i) => Object.entries(weekPlan[i] || {}).filter(([m]) => m === 'com' || m === 'cen').map(([, l]) => l.reduce((a, it) => a + (FOODS[it.f]?.v[1] || 0) * it.g / 100, 0)));
+  const lowMain = mains.filter(p => p < 20).length;
+  if (mains.length && lowMain / mains.length > .3) add('warn', 'Proteína mal repartida', `${lowMain} de ${mains.length} comidas o cenas tienen menos de 20 g de proteína.`);
+
+  if (fib < 25) add(fib < 18 ? 'bad' : 'warn', 'Poca fibra', `${Math.round(fib)} g al día de media (mínimo 25 g).`);
+  if (fv < 400) add(fv < 250 ? 'bad' : 'warn', 'Poca fruta y verdura', `${Math.round(fv)} g al día de media (mínimo 400 g).`);
+  if (fib >= 25 && fv >= 400) add('ok', 'Fibra, fruta y verdura', `${Math.round(fib)} g de fibra y ${Math.round(fv)} g de fruta y verdura al día.`);
+
+  const distinct = new Set(weekPlan.flatMap(day => Object.values(day || {}).flat().map(it => it.f)));
+  if (distinct.size < 15) add('warn', 'Poca variedad', `Solo ${distinct.size} alimentos distintos en la semana. Variar pescados, legumbres, verduras y frutas aporta más vitaminas y minerales.`);
+  else add('ok', 'Variedad', `${distinct.size} alimentos distintos en la semana.`);
+  const fish = weekPlan.flatMap(day => Object.values(day || {}).flat()).filter(it => FOODS[it.f]?.c === 1).length;
+  const legume = weekPlan.flatMap(day => Object.values(day || {}).flat()).filter(it => FOODS[it.f]?.c === 3).length;
+  if (filled.length >= 5 && fish < 2) add('info', 'Poco pescado', `Aparece ${fish} ${fish === 1 ? 'vez' : 'veces'}; se recomiendan 3–4 raciones a la semana.`);
+  if (filled.length >= 5 && legume < 2) add('info', 'Pocas legumbres', `Aparecen ${legume} ${legume === 1 ? 'vez' : 'veces'}; se recomiendan 2–4 raciones a la semana.`);
+
+  const daysScore = filled.reduce((a, e) => a + e.score, 0) / filled.length;
+  const pen = checks.reduce((a, c) => a + (c.status === 'bad' ? 12 : c.status === 'warn' ? 5 : 0), 0);
+  const score = Math.max(0, Math.round(daysScore * .5 + (100 - pen) * .5));
+  const verdict = score >= 85 ? 'Menú adecuado para tu objetivo' : score >= 65 ? 'Buen menú, con algún ajuste' : 'Poco adecuado para tu objetivo';
+  return { score, verdict, days, checks, kcal, prot, kgWeek };
 }

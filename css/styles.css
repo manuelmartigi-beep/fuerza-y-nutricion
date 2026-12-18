@@ -337,3 +337,29 @@ em.ok { color: var(--good) } em.warn { color: var(--warn) } em.info, em.neutral 
 .unk select { min-height: 36px; max-width: 220px }
 .fb.bad { color: #C62828 }
 .imp .ing li > span.nm { text-align: start }
+
+.dscores { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 10px 0 }
+.dscores span { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-radius: 8px; background: var(--ctl) }
+.dscores small { font-size: 11px; color: var(--muted) }
+.dscores b { font: 700 16px var(--head) }
+.dscores .good b { color: var(--good) }
+.dscores .mid b { color: var(--warn) }
+.dscores .low b { color: var(--bad) }
+
+/* registro de series */
+.adv { border-radius: 12px; padding: 10px 12px; background: var(--ctl); margin: 6px 0 10px }
+.adv b { font: 700 16px var(--head) }
+.adv p { margin: 4px 0 0; font-size: 14px }
+.adv.k-up { background: color-mix(in srgb, var(--good) 15%, var(--panel)); }
+.adv.k-up b { color: var(--good) }
+.adv.k-down b { color: var(--warn) }
+.logf .lsr { display: flex; align-items: center; gap: 8px; padding: 5px 0; flex-wrap: wrap }
+.logf .lsr > span:first-child { width: 60px; font-size: 14px; color: var(--muted) }
+.logf .lsr label { flex-direction: row; align-items: center; gap: 4px; font-size: 14px }
+.logf .lsr input { width: 70px; min-height: 40px; text-align: end }
+.logf .row { margin-top: 8px }
+.lhist { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px }
+.lhist th { text-align: start; font-size: 12px; color: var(--muted); font-weight: 600 }
+.lhist td { border-top: 1px solid var(--line); padding: 6px 4px; font-variant-numeric: tabular-nums }
+.lhist .x { min-height: 32px; padding: 0 8px }
+.rn .nx { display: block; color: var(--main) !important; font-weight: 600 }
