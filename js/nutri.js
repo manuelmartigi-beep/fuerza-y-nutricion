@@ -1,0 +1,101 @@
+// Cálculos de nutrición compartidos: objetivo del día, totales y valoración de lo que comes.
+import * as S from './store.js';
+import { FOODS, MEALS } from './foods.js';
+
+export const weekday = date => { const [y, m, d] = date.split('-').map(Number); return (new Date(y, m - 1, d).getDay() + 6) % 7; };
+export const isTraining = wd => S.get().profile.days.includes(wd);
+
+// Los días de entreno llevan un 6 % más de calorías (sobre todo hidratos); los de descanso, un 4,5 % menos.
+export function dayTargets(wd) {
+  const t = S.targets(); if (!t) return null;
+  const k = isTraining(wd) ? 1.06 : .955;
+  const kcal = t.kcal * k;
+  return { ...t, kcal, carb: Math.max(0, (kcal - t.prot * 4 - t.fat * 9) / 4), training: isTraining(wd) };
+}
+
+export function totals(day) {
+  const t = { kcal: 0, p: 0, c: 0, g: 0, fib: 0, fv: 0, junk: 0, n: 0, meals: 0 };
+  for (const m of MEALS) {
+    const list = day?.[m.id] || [];
+    if (list.length) t.meals++;
+    for (const it of list) {
+      const f = FOODS[it.f]; if (!f) continue;
+      const k = it.g / 100;
+      t.kcal += f.v[0] * k; t.p += f.v[1] * k; t.c += f.v[2] * k; t.g += f.v[3] * k; t.fib += f.v[4] * k; t.n++;
+      if (f.c === 5 || f.c === 6) t.fv += it.g;
+      if (['cerveza', 'vino', 'refresco', 'azucar', 'galletas', 'croissant', 'mermelada', 'miel', 'chocolate'].includes(it.f)) t.junk += f.v[0] * k;
+    }
+  }
+  return t;
+}
+
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+
+// Valora un día frente a tu objetivo. Criterios generales: calorías ±10 %, proteína ≥ 1,6 g/kg,
+// grasa 20–35 % de las calorías, fibra ≥ 25 g, ≥ 400 g de fruta y verdura, poco azúcar y alcohol.
+export function evaluate(day, wd) {
+  const T = dayTargets(wd), t = totals(day), kg = S.lastWeight(), goal = S.get().profile.goal;
+  const checks = [];
+  const add = (status, title, detail) => checks.push({ status, title, detail });
+  if (!T || !t.n) return { t, T, checks, score: null, verdict: 'Aún no has apuntado nada' };
+  const done = t.meals >= 3;
+  if (!done) add('info', 'Día sin completar', `Llevas ${t.meals} de 4 comidas apuntadas. La valoración es provisional.`);
+
+  const diff = t.kcal - T.kcal, rel = diff / T.kcal;
+  if (Math.abs(rel) <= .1) add('ok', 'Calorías en tu objetivo', `${Math.round(t.kcal)} de ${Math.round(T.kcal)} kcal.`);
+  else if (rel > .1) add(rel > .25 ? 'bad' : 'warn', `Te pasas ${Math.round(diff)} kcal`, goal === 'perder' ? 'Con días así se frena la pérdida de grasa.' : goal === 'ganar' ? 'Un pequeño excedente está bien; tanto suma grasa de más.' : 'Por encima de lo que gastas: a la larga sube el peso.');
+  else if (done) add(rel < -.25 ? 'bad' : 'warn', `Te faltan ${Math.round(-diff)} kcal`, goal === 'ganar' ? 'Así es difícil ganar músculo.' : 'Comer muy por debajo cuesta recuperarse del entreno y puede hacerte perder músculo.');
+
+  const gkg = kg ? t.p / kg : 0;
+  if (gkg >= 1.6) add('ok', 'Proteína suficiente', `${Math.round(t.p)} g (${gkg.toFixed(1).replace('.', ',')} g por kg). Clave para mantener y ganar músculo.`);
+  else if (done || gkg >= 1.2) add(gkg >= 1.2 ? 'warn' : 'bad', 'Poca proteína', `${Math.round(t.p)} g (${gkg.toFixed(1).replace('.', ',')} g por kg). Apunta a ${Math.round(1.6 * kg)}–${Math.round(2 * kg)} g: añade huevo, lácteos, carne, pescado o legumbres.`);
+
+  const fatPct = pct(t.g * 9, t.kcal);
+  if (fatPct >= 20 && fatPct <= 35) add('ok', 'Grasas equilibradas', `${fatPct} % de las calorías.`);
+  else add('warn', fatPct > 35 ? 'Muchas grasas' : 'Pocas grasas', `${fatPct} % de las calorías (lo recomendable es 20–35 %).`);
+
+  if (done) {
+    if (t.fib >= 25) add('ok', 'Fibra suficiente', `${Math.round(t.fib)} g.`);
+    else add(t.fib < 15 ? 'bad' : 'warn', 'Poca fibra', `${Math.round(t.fib)} g de 25 g. Más verdura, fruta, legumbres e integrales.`);
+    if (t.fv >= 400) add('ok', 'Fruta y verdura', `${Math.round(t.fv)} g, al menos 5 raciones.`);
+    else add(t.fv < 200 ? 'bad' : 'warn', 'Poca fruta y verdura', `${Math.round(t.fv)} g de 400 g recomendados.`);
+  }
+  if (t.junk > t.kcal * .1) add('warn', 'Mucho azúcar o alcohol', `${Math.round(t.junk)} kcal vienen de dulces, refrescos o alcohol (más del 10 %).`);
+  else if (t.junk > 0) add('ok', 'Azúcar y alcohol con moderación', `${Math.round(t.junk)} kcal.`);
+
+  const score = Math.max(0, 100 - checks.reduce((a, c) => a + (c.status === 'bad' ? 18 : c.status === 'warn' ? 8 : 0), 0));
+  const verdict = !done ? 'Día en curso: valoración provisional' : score >= 85 ? 'Día válido para tu objetivo' : score >= 65 ? 'Casi: con algún ajuste' : 'No ayuda a tu objetivo';
+  return { t, T, checks, score, verdict, done };
+}
+
+// Resumen de los últimos 7 días con algo apuntado y efecto previsto en el peso.
+export function week(endDate) {
+  const d = S.get(), t = S.targets(), out = [];
+  const [y, m, dd] = endDate.split('-').map(Number);
+  for (let i = 6; i >= 0; i--) {
+    const x = new Date(y, m - 1, dd - i), k = S.iso(x);
+    const tt = totals(d.diary[k]);
+    out.push({ date: k, wd: (x.getDay() + 6) % 7, ...tt });
+  }
+  const logged = out.filter(x => x.meals >= 3);
+  if (!t || !logged.length) return { days: out, logged: 0 };
+  const avg = logged.reduce((a, x) => a + x.kcal, 0) / logged.length;
+  const avgP = logged.reduce((a, x) => a + x.p, 0) / logged.length;
+  const perWeek = (avg - t.tdee) * 7 / 7700; // kg por semana (7700 kcal ≈ 1 kg de grasa)
+  const kg = S.lastWeight(), goal = d.profile.goal;
+  let status, msg;
+  if (goal === 'perder') {
+    const ideal = [-.01 * kg, -.0025 * kg];
+    if (perWeek > ideal[1]) { status = 'warn'; msg = 'A este ritmo apenas perderías grasa.'; }
+    else if (perWeek < ideal[0]) { status = 'warn'; msg = 'Bajas demasiado deprisa: más de un 1 % del peso por semana cuesta músculo.'; }
+    else { status = 'ok'; msg = 'Buen ritmo para perder grasa conservando músculo.'; }
+  } else if (goal === 'ganar') {
+    if (perWeek < .05) { status = 'warn'; msg = 'Te falta comer algo más para ganar músculo.'; }
+    else if (perWeek > .4) { status = 'warn'; msg = 'Subes demasiado rápido: parte será grasa.'; }
+    else { status = 'ok'; msg = 'Buen ritmo para ganar músculo.'; }
+  } else {
+    status = Math.abs(perWeek) <= .2 ? 'ok' : 'warn';
+    msg = status === 'ok' ? 'Estás manteniendo el peso.' : perWeek > 0 ? 'Tiendes a subir de peso.' : 'Tiendes a bajar de peso.';
+  }
+  return { days: out, logged: logged.length, avg, avgP, perWeek, status, msg };
+}

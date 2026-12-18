@@ -24,22 +24,22 @@ import { DAY_NAMES, fit } from './analisis.js';
   st.tool = ''; st.muscle = '';
   function drawFilters() {
     const used = [...new Set(EXERCISES.flatMap(e => Object.keys(e.work)))];
-    $('filters').innerHTML = `<div class="seg light">${TOOLS.map(t => `<button data-tool="${t.v}" aria-pressed="${st.tool === t.v}">${t.l}</button>`).join('')}</div>
-      <label class="msel"><span class="sr">Músculo</span><select id="fmuscle"><option value="">Todos los músculos</option>${used.map(m => `<option value="${m}"${st.muscle === m ? ' selected' : ''}>${esc(MUSCLES[m].name)}</option>`).join('')}</select></label>
-      <span class="small">${EXERCISES.length} ejercicios en la demo</span>`;
+    $('filters').innerHTML = `${TOOLS.map(t => `<button class="seg" data-tool="${t.v}" aria-pressed="${st.tool === t.v}">${t.l}</button>`).join('')}
+      <select id="fmuscle" aria-label="Músculo"><option value="">Todos los músculos</option>${used.map(m => `<option value="${m}"${st.muscle === m ? ' selected' : ''}>${esc(MUSCLES[m].name)}</option>`).join('')}</select>`;
   }
   const visibleEx = () => EXERCISES.map((e, i) => [e, i]).filter(([e]) => (!st.tool || e.tools.includes(st.tool)) && (!st.muscle || e.work[st.muscle]));
   function drawTabs() {
     const list = visibleEx();
     $('tabs').innerHTML = list.length ? list.map(([e, i]) =>
-      `<button role="tab" aria-selected="${i === st.ex}" data-i="${i}"><b>${esc(e.name)}</b><small>${esc(e.equipLabel)} · ${esc(e.level)}</small></button>`).join('') : '<p class="small">Ningún ejercicio con ese filtro.</p>';
-    $('tabs').querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      `<button class="deg${i === st.ex ? ' r' : ''}" aria-pressed="${i === st.ex}" data-i="${i}"><b>${esc(e.name)}</b><span>${esc(e.equipLabel)}</span></button>`).join('') : '<p class="muted">Ningún ejercicio con ese filtro.</p>';
+    const sel = $('tabs').querySelector('[aria-pressed=true]'); if (sel) $('tabs').scrollLeft = sel.offsetLeft - $('tabs').offsetLeft - 8;
+    setSub();
   }
   $('filters').addEventListener('click', ev => { const b = ev.target.closest('[data-tool]'); if (!b) return; st.tool = b.dataset.tool; drawFilters(); drawTabs(); const l = visibleEx(); if (l.length && !l.some(([, i]) => i === st.ex)) selectEx(l[0][1]); });
   $('filters').addEventListener('change', ev => { if (ev.target.id !== 'fmuscle') return; st.muscle = ev.target.value; drawTabs(); const l = visibleEx(); if (l.length && !l.some(([, i]) => i === st.ex)) selectEx(l[0][1]); if (st.muscle) { st.focus = st.muscle; drawInfo(); } });
 
   function drawSeg(el, list, isOn, attr) {
-    el.innerHTML = list.map((o, i) => `<button data-${attr}="${i}" aria-pressed="${isOn(o)}">${esc(o.l)}</button>`).join('');
+    el.innerHTML = list.map((o, i) => `<button class="seg" data-${attr}="${i}" aria-pressed="${isOn(o)}">${esc(o.l)}</button>`).join('');
   }
   const drawViews = () => drawSeg($('views'), VIEWS, o => Math.abs(((st.target - o.a) % 360 + 540) % 360 - 180) < 1, 'v');
   const drawSpeeds = () => drawSeg($('speed'), SPEEDS, o => o.v === st.speed, 's');
@@ -47,18 +47,18 @@ import { DAY_NAMES, fit } from './analisis.js';
   function drawInfo() {
     const e = EXERCISES[st.ex];
     const chips = lvl => Object.entries(e.work).filter(([, l]) => l === lvl)
-      .map(([id]) => `<button class="chip ${lvl}" data-m="${id}" aria-pressed="${st.focus === id}">${esc(MUSCLES[id].name)}</button>`).join('');
+      .map(([id]) => `<button class="chip ${lvl}" data-m="${id}" aria-pressed="${st.focus === id}"><span class="sw"></span>${esc(MUSCLES[id].name)}</button>`).join('');
     $('info').innerHTML = `
-      <h2>${esc(e.name)}</h2>
-      <p class="meta">${esc(e.equipLabel)} · ${esc(e.level)}</p>
+      <h3 class="xt">${esc(e.name)}</h3>
+      <p class="sub">${esc(e.equipLabel)} · ${esc(e.level)}</p>
       <div class="dose">${Object.values(e.dose).map(d => `<span>${esc(d)}</span>`).join('')}</div>
-      <h3>Músculos que trabaja</h3>
-      <p class="lg"><i class="p"></i>Principales <i class="s"></i>Secundarios <em>Toca uno para resaltarlo</em></p>
+      <h2>Músculos que trabaja</h2>
+      <p class="lg"><span class="sw" style="--c:var(--m1)"></span>Principales <span class="sw" style="--c:var(--m2)"></span>Secundarios · toca uno para resaltarlo</p>
       <div class="chips">${chips('p')}${chips('s')}</div>
-      <div class="toR"><span>Añadir a mi rutina:</span>${Store.get().profile.days.slice().sort((a, b) => a - b).map(d => { const r = Store.get(); const has = (r.routine[d] || []).some(x => x.id === e.id); const f = fit(e.id, d, r.routine, r.profile.days, r.profile.level); return `<button class="dayb${has ? ' on' : ''}" data-addday="${d}" title="${esc(f.t)}" aria-pressed="${has}">${DAY_NAMES[d].slice(0, 3)}${has ? ' ✓' : ''}</button>`; }).join('')}<a href="#rutina">Ver rutina</a></div>
-      <h3>Cómo se hace</h3>
+      <div class="toR"><span>Añadir a mi rutina:</span>${Store.get().profile.days.slice().sort((a, b) => a - b).map(d => { const r = Store.get(); const has = (r.routine[d] || []).some(x => x.id === e.id); const f = fit(e.id, d, r.routine, r.profile.days, r.profile.level); return `<button class="seg" data-addday="${d}" title="${esc(f.t)}" aria-pressed="${has}">${DAY_NAMES[d].slice(0, 3)}${has ? ' ✓' : ''}</button>`; }).join('')}<a href="#rutina">Ver rutina</a></div>
+      <h2>Cómo se hace</h2>
       <ol>${e.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
-      <h3>Errores típicos</h3>
+      <h2>Errores típicos</h2>
       <ul class="bad">${e.mistakes.map(s => `<li>${esc(s)}</li>`).join('')}</ul>`;
   }
 
@@ -101,18 +101,64 @@ import { DAY_NAMES, fit } from './analisis.js';
   svg.addEventListener('pointercancel', endDrag);
 
   addEventListener('keydown', ev => {
-    if (!st.visible || ev.target.closest('input,textarea,select')) return;
+    if (!st.visible || !$('hlp').hidden || ev.target.closest('input,textarea,select')) return;
     if (ev.key === ' ' && !ev.target.closest('button')) { ev.preventDefault(); st.playing = !st.playing; drawPlay(); }
     if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { st.target += ev.key === 'ArrowLeft' ? -15 : 15; drawViews(); }
   });
 
-  const views = ['ejercicios', 'rutina', 'progreso', 'nutricion'];
-  function route() {
-    const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ejercicios';
-    views.forEach(x => { $('v-' + x).hidden = x !== v; });
-    document.querySelectorAll('#nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
-    st.visible = v === 'ejercicios';
+  // Navegación inferior como en Taller de Guitarra
+  const ICONS = {
+    ejercicios: '<svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
+    rutina: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h3M8 17h6"/></svg>',
+    diario: '<svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/></svg>',
+    menu: '<svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 0-3 3-3 6s1 4 3 4v8"/></svg>',
+    progreso: '<svg viewBox="0 0 24 24"><path d="M4 19h16M6 15l4-4 3 3 5-6"/><path d="M15 8h3v3"/></svg>',
+  };
+  const VIEW_L = { ejercicios: 'Ejercicios', rutina: 'Rutina', diario: 'Diario', menu: 'Menú', progreso: 'Progreso' };
+  const views = Object.keys(VIEW_L);
+  $('nav').innerHTML = views.map(v => `<button data-nav="${v}">${ICONS[v]}<span>${VIEW_L[v]}</span></button>`).join('');
+  $('nav').addEventListener('click', ev => { const b = ev.target.closest('[data-nav]'); if (b) { location.hash = b.dataset.nav; scrollTo(0, 0); } });
+  let cur = 'ejercicios';
+  function setSub() {
+    const d = Store.get(), t = Store.targets();
+    const sub = {
+      ejercicios: `${EXERCISES[st.ex].name} · ${EXERCISES.length} ejercicios`,
+      rutina: `${d.profile.days.length} días de entreno a la semana`,
+      diario: 'Lo que comes, valorado según tu objetivo',
+      menu: t ? `Menú semanal · ${Math.round(t.kcal)} kcal al día` : 'Menú semanal',
+      progreso: 'Peso, medidas y calorías',
+    }[cur];
+    $('sub').textContent = sub;
   }
+  Store.onChange(setSub);
+  function route() {
+    let v = location.hash.slice(1); if (v === 'nutricion') v = 'menu';
+    if (!views.includes(v)) v = 'ejercicios';
+    cur = v;
+    views.forEach(x => { $('v-' + x).hidden = x !== v; });
+    document.querySelectorAll('#nav [data-nav]').forEach(b => b.setAttribute('aria-current', b.dataset.nav === v ? 'true' : 'false'));
+    st.visible = v === 'ejercicios';
+    setSub();
+  }
+
+  // Ayuda (hoja inferior)
+  const HELP = {
+    ejercicios: ['Ejercicios', ['Elige un ejercicio arriba o fíltralos por material y músculo.', 'La figura repite el movimiento: los músculos principales se encienden en rojo y los secundarios en naranja durante el esfuerzo.', 'Pausa, cambia la velocidad o gira la figura (botones o arrastrando).', 'Toca un músculo para resaltarlo solo a él.', 'Con los botones de los días lo añades a tu rutina.']],
+    rutina: ['Rutina', ['Cada tarjeta es un día de entreno (los días se eligen en Progreso).', 'Añade ejercicios, cambia series y repeticiones y ordénalos.', 'Arriba ves la nota de la rutina y qué conviene cambiar: movimientos básicos, empuje y tirón, volumen por músculo, frecuencia, descanso, duración y orden.', 'Cuando falta algo, un botón lo añade por ti.']],
+    diario: ['Diario', ['Apunta lo que comes en cada comida con el buscador de alimentos y ajusta los gramos.', 'Verás calorías, proteínas, hidratos, grasas, fibra y fruta y verdura frente a tu objetivo, con una nota del día.', 'Abajo, la media de los últimos 7 días y el efecto previsto en tu peso.', 'Desde Menú puedes apuntar un día entero del menú generado.']],
+    menu: ['Menú', ['Pulsa «Elegir alimentos» y marca los que te gustan y los que no (hay buscador y categorías).', 'Con «Usar solo los alimentos que me gustan», el menú solo usa esos (más aceite, cebolla y tomate).', 'Si falta algún tipo de alimento para una comida, te lo dice.', 'Las cantidades se ajustan a tus calorías y proteína. Incluye recetas y lista de la compra.']],
+    progreso: ['Progreso', ['Rellena tu perfil y tus días de entreno.', 'Apunta tu peso y tus medidas: verás IMC, grasa estimada y la tendencia.', 'Las calorías y macros objetivo salen de aquí y las usan el Menú y el Diario.', 'Los datos se guardan solo en este dispositivo.']],
+  };
+  function openHelp() {
+    const [t, items] = HELP[cur];
+    $('hlp').innerHTML = `<div class="hb" data-close></div><div class="hs" role="dialog" aria-modal="true" aria-label="Ayuda: ${t}"><h3>${t}</h3><h4>Cómo funciona</h4><ol>${items.map(x => `<li>${x}</li>`).join('')}</ol>
+      <h4>Tus datos</h4><p class="muted">Todo se guarda en este dispositivo, sin cuentas ni anuncios. Los datos de ejemplo se borran desde Progreso.</p>
+      <div class="row"><button class="main sp" data-close>Entendido</button></div></div>`;
+    $('hlp').hidden = false; $('hlp').querySelector('button').focus();
+  }
+  $('hlpBtn').addEventListener('click', openHelp);
+  $('hlp').addEventListener('click', ev => { if (ev.target.closest('[data-close]')) { $('hlp').hidden = true; $('hlpBtn').focus(); } });
+  addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('hlp').hidden) { $('hlp').hidden = true; $('hlpBtn').focus(); } });
   addEventListener('hashchange', route);
   route();
 

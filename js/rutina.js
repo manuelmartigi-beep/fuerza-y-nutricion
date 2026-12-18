@@ -28,27 +28,27 @@ import { analyze, fit, dayMinutes, BY_ID, DAY_NAMES, GROUPS } from './analisis.j
       }).join('');
       const picker = openAdd === day ? `<div class="pick">${EXERCISES.map(e => { const f = fit(e.id, day, d.routine, days, level); return `<button data-add="${e.id}" data-day="${day}"><span>${esc(e.name)}</span><em class="${f.s}">${esc(f.t)}</em></button>`; }).join('')}</div>` : '';
       return `<section class="card day">
-        <div class="ch"><h3>${DAY_NAMES[day]}</h3><span class="small">${list.length} ejercicios · ~${Math.round(dayMinutes(list))} min</span></div>
+        <div class="ch"><h3>${DAY_NAMES[day]}</h3><span class="muted">${list.length} ejercicios · ~${Math.round(dayMinutes(list))} min</span></div>
         <ol class="rlist">${rows || '<li class="small">Sin ejercicios todavía.</li>'}</ol>
-        <button class="btn addb" data-toggle="${day}" aria-expanded="${openAdd === day}">${openAdd === day ? 'Cerrar' : '+ Añadir ejercicio'}</button>
+        <button class="addb" data-toggle="${day}" aria-expanded="${openAdd === day}">${openAdd === day ? 'Cerrar' : '+ Añadir ejercicio'}</button>
         ${picker}
       </section>`;
     };
 
     root.innerHTML = `
       <div class="rhead">
-        <div><h2>Mi rutina semanal</h2><p class="small">Elige los ejercicios de cada día. La app revisa al momento si la rutina está equilibrada. Los días se cambian en <a href="#progreso">Mi progreso</a>.</p></div>
+        <div class="sp"><h2>Mi rutina semanal</h2><p class="muted">Elige los ejercicios de cada día. La app revisa al momento si la rutina está equilibrada. Los días se cambian en <a href="#progreso">Mi progreso</a>.</p></div>
         <label class="lvl">Tu nivel<select id="level"><option value="principiante"${level === 'principiante' ? ' selected' : ''}>Principiante</option><option value="intermedio"${level === 'intermedio' ? ' selected' : ''}>Intermedio</option></select></label>
       </div>
       <div class="rgrid">
         <div class="rdays">${days.length ? days.map(dayCard).join('') : '<section class="card"><p>Marca tus días de entreno en <a href="#progreso">Mi progreso</a>.</p></section>'}</div>
-        <aside class="card ana">
+        <section class="card ana">
           <div class="score ${A.score >= 85 ? 'good' : A.score >= 65 ? 'mid' : 'low'}"><b>${A.score}</b><div><h3>${A.verdict}</h3><p class="small">Revisión de la rutina según criterios generales de entrenamiento de fuerza.</p></div></div>
-          <ul class="checks">${A.checks.map(c => `<li class="s-${c.status}"><i>${ICON[c.status]}</i><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p>${c.fix ? `<button class="btn sm" data-add="${c.fix.id}" data-day="${c.fix.day}">${esc(c.fix.label)}</button>` : ''}</div></li>`).join('')}</ul>
-          <h3>Series semanales por músculo</h3>
+          <ul class="checks">${A.checks.map(c => `<li class="s-${c.status}"><i>${ICON[c.status]}</i><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p>${c.fix ? `<button class="main" data-add="${c.fix.id}" data-day="${c.fix.day}">${esc(c.fix.label)}</button>` : ''}</div></li>`).join('')}</ul>
+          <h2 style="margin-top:14px">Series semanales por músculo</h2>
           <p class="small">Zona verde: ${A.lo}–${A.hi} series (nivel ${level}). Las secundarias cuentan como media serie.</p>
           <div class="vol">${GROUPS.map(m => `<div class="vr"><span>${esc(MUSCLES[m].name)}</span><div class="vt"><s style="left:${pct(A.lo)}%;width:${(pct(A.hi) - pct(A.lo)).toFixed(1)}%"></s><i class="${A.v[m] < A.lo ? 'lo' : A.v[m] > A.hi + 4 ? 'hi' : ''}" style="width:${pct(A.v[m])}%"></i></div><b>${A.v[m].toLocaleString('es-ES', { maximumFractionDigits: 1 })}</b></div>`).join('')}</div>
-        </aside>
+        </section>
       </div>`;
   }
 

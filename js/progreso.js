@@ -24,7 +24,7 @@ import * as S from './store.js';
     const m0 = d.measures[0], m1 = d.measures[d.measures.length - 1];
 
     root.innerHTML = `
-      ${d.sample ? `<div class="note"><span>Estás viendo <b>datos de ejemplo</b>. Cámbialos por los tuyos cuando quieras.</span><button class="btn" id="clear">Empezar con mis datos</button></div>` : ''}
+      ${d.sample ? `<div class="note"><span>Estás viendo <b>datos de ejemplo</b>. Cámbialos por los tuyos cuando quieras.</span><button id="clear">Empezar con mis datos</button></div>` : ''}
       <div class="kpis">
         <div class="kpi"><small>Peso actual</small><b>${n1(last?.kg)} <span>kg</span></b><em class="${diff < 0 ? 'down' : ''}">${diff == null ? 'Añade tu primer pesaje' : (diff > 0 ? '+' : '') + n1(diff) + ' kg desde ' + fdate(first.date)}</em></div>
         <div class="kpi"><small>IMC</small><b>${n1(b)}</b><em>${b ? bmiCat(b) : 'Falta el peso'}</em>
@@ -35,17 +35,17 @@ import * as S from './store.js';
 
       <div class="two">
         <section class="card">
-          <div class="ch"><h3>Evolución del peso</h3><span class="rate" id="rate"></span></div>
+          <div class="ch"><h2>Evolución del peso</h2><span class="rate" id="rate"></span></div>
           <svg id="wchart" class="chart" role="img" aria-label="Gráfica de la evolución del peso"></svg>
           <form id="wform" class="row hot">
             <label>Fecha<input id="w-date" type="date" required value="${S.today()}"></label>
             <label>Peso (kg)<input id="w-kg" type="number" step="0.1" min="30" max="250" required placeholder="80,5"></label>
-            <button class="btn solid">Añadir pesaje</button>
+            <button class="main">Añadir pesaje</button>
           </form>
         </section>
 
         <section class="card">
-          <h3>Mi perfil</h3>
+          <h2>Mi perfil</h2>
           <div class="form">
             <label>Sexo<select data-p="sex"><option value="h"${p.sex === 'h' ? ' selected' : ''}>Hombre</option><option value="m"${p.sex === 'm' ? ' selected' : ''}>Mujer</option></select></label>
             <label>Edad<input data-p="age" type="number" min="14" max="99" value="${p.age}"></label>
@@ -60,7 +60,7 @@ import * as S from './store.js';
       </div>
 
       <section class="card">
-        <h3>Perímetros (cm)</h3>
+        <h2>Perímetros (cm)</h2>
         ${m1 ? `<div class="scroll"><table><thead><tr><th>Medida</th><th>${fdate(m0.date)}</th><th>${fdate(m1.date)}</th><th>Cambio</th></tr></thead><tbody>
           ${MEAS.map(([k, l]) => { const dv = m1[k] - m0[k]; return `<tr><td>${l}</td><td>${n1(m0[k])}</td><td>${n1(m1[k])}</td><td class="${dv < 0 ? 'down' : dv > 0 ? 'up' : ''}">${isNaN(dv) ? '–' : (dv > 0 ? '+' : '') + n1(dv)}</td></tr>`; }).join('')}
         </tbody></table></div>` : '<p class="small">Aún no hay medidas.</p>'}

@@ -4,18 +4,13 @@ App web instalable (PWA), en español, para entrenar en casa con mancuernas, ket
 
 ## Estado
 
-Fase 0 · demo de ejercicios animados (pendiente de aprobación):
+Demo funcional (pendiente de aprobación para la versión completa), con la misma interfaz que Taller de Guitarra: columna única, tarjetas y barra inferior.
 
-- Figura articulada en 3D muy ligera, dibujada en SVG, que se puede girar (frontal, ¾, lateral, espalda o arrastrando).
-- Músculos principales en rojo y secundarios en naranja, que se iluminan en la fase de esfuerzo.
-- Pausa, velocidad (0,25×, 0,5×, 1×), fase del movimiento y respiración, contador de repeticiones.
-- Diez ejercicios: sentadilla goblet, swing, press de hombro, flexiones, plancha, zancada atrás, remo inclinado, peso muerto rumano, curl de bíceps y elevaciones laterales, con filtros por material y músculo.
-- Rutina: creador de rutina semanal con análisis automático (patrones básicos, empuje/tirón, volumen por músculo, frecuencia, descanso, duración, orden y nivel) y propuestas de arreglo (`js/analisis.js`).
-
-Ejemplos de las otras secciones (datos de ejemplo en local):
-
-- Mi progreso: perfil, peso con gráfica y tendencia, IMC, % de grasa estimado (fórmula de perímetros), calorías y macros objetivo (Mifflin-St Jeor), perímetros.
-- Nutrición: gustos por alimento, menú semanal generado con calorías y macros por alimento, recetas, días de entreno con más hidratos y lista de la compra.
+- **Ejercicios:** 10 ejercicios con una figura articulada en SVG que se puede girar; músculos principales en rojo y secundarios en naranja durante el esfuerzo. Filtros por material y músculo.
+- **Rutina:** rutina semanal con análisis automático (patrones básicos, empuje/tirón, volumen por músculo, frecuencia, descanso, duración, orden y nivel) y propuestas de arreglo (`js/analisis.js`).
+- **Diario:** apunta lo que comes en cada comida; la app calcula calorías, macros, fibra y fruta y verdura y valora el día y la semana frente a tu objetivo (`js/nutri.js`).
+- **Menú:** 141 alimentos con buscador; marcas los que te gustan y el menú semanal se monta solo con ellos, con cantidades ajustadas a tus calorías y proteína, recetas y lista de la compra.
+- **Progreso:** perfil, peso con tendencia, IMC, % de grasa estimado, perímetros y calorías objetivo (Mifflin-St Jeor).
 
 ## Cómo probarla
 
@@ -30,12 +25,19 @@ python3 -m http.server 8000
 
 - `js/figure.js`: esqueleto, cinemática, catálogo de músculos y dibujo SVG.
 - `js/exercises.js`: biblioteca de ejercicios (fotogramas clave, fases, músculos, técnica).
-- `js/app.js`: interfaz.
+- `js/app.js`: interfaz de ejercicios, navegación y ayuda.
+- `js/rutina.js`, `js/analisis.js`: rutina y su análisis.
+- `js/foods.js`, `js/nutri.js`, `js/nutricion.js`, `js/diario.js`: alimentos, cálculos, menú y diario.
+- `js/progreso.js`, `js/store.js`: perfil, medidas y datos guardados en el dispositivo.
 - `sw.js`, `manifest.webmanifest`: instalación y uso sin conexión.
 
 ### Añadir un ejercicio
 
 Cada ejercicio es un objeto en `js/exercises.js` con fotogramas clave (`keys`), cada uno con los ángulos de tronco, muslo, pierna, brazo y antebrazo en grados. La figura apoya los pies en el suelo de forma automática.
+
+## Publicar gratis en GitHub Pages
+
+En el repositorio: **Settings → Pages**, *Deploy from a branch*, rama **main**, carpeta **/ (root)**. En 1–2 minutos estará en `https://manuelmartigi-beep.github.io/fuerza-y-nutricion/`.
 
 ## Próximas fases
 

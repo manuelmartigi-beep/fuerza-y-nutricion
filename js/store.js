@@ -4,6 +4,7 @@ const listeners = new Set();
 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const today = () => iso(new Date());
+export { iso };
 
 function sample() {
   const weights = [], now = new Date();
@@ -22,9 +23,21 @@ function sample() {
       { date: md(42), cintura: 91.5, cadera: 101.5, pecho: 104.5, brazo: 34.5, muslo: 57.5, cuello: 38.5 },
       { date: md(0), cintura: 89, cadera: 100, pecho: 105, brazo: 35, muslo: 57, cuello: 38.5 },
     ],
-    prefs: { pollo: 1, avena: 1, platano: 1, salmon: 1, huevo: 1, merluza: -1, tofu: -1, champinon: -1 },
+    prefs: Object.fromEntries([
+      ...'pollo pavo pavofiambre ternera salmon atun huevo lentejas garbanzos leche yogur skyr batido avena pan arroz pasta patata boniato quinoa brocoli espinacas pimiento calabacin zanahoria lechuga judias platano manzana fresas naranja kiwi frutosrojos nueces almendras aguacate'.split(' ').map(k => [k, 1]),
+      ...'merluza tofu champinon coliflor higado'.split(' ').map(k => [k, -1])]),
+    onlyLiked: true,
+    diary: sampleDiary(),
     seed: 1,
     routine: sampleRoutine(),
+  };
+}
+
+function sampleDiary() {
+  const t = today(), y = new Date(); y.setDate(y.getDate() - 1);
+  return {
+    [iso(y)]: { des: [{ f: 'leche', g: 250 }, { f: 'avena', g: 50 }, { f: 'platano', g: 120 }], com: [{ f: 'lentejas', g: 300 }, { f: 'panblanco', g: 60 }, { f: 'manzana', g: 180 }], mer: [{ f: 'yogur', g: 125 }, { f: 'nueces', g: 20 }], cen: [{ f: 'tortilla', g: 200 }, { f: 'lechuga', g: 80 }, { f: 'tomate', g: 100 }, { f: 'aceite', g: 10 }, { f: 'cerveza', g: 330 }] },
+    [t]: { des: [{ f: 'pan', g: 70 }, { f: 'aceite', g: 8 }, { f: 'tomate', g: 60 }, { f: 'jamon', g: 30 }], com: [{ f: 'pollo', g: 160 }, { f: 'arroz', g: 200 }, { f: 'pimiento', g: 80 }, { f: 'aceite', g: 10 }], mer: [], cen: [] },
   };
 }
 
@@ -40,17 +53,21 @@ let data;
 try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
 if (!data || !data.profile) data = sample();
 if (!data.routine) data.routine = sampleRoutine();
+if (!data.diary) data.diary = data.sample ? sampleDiary() : {};
+if (data.onlyLiked == null) data.onlyLiked = true;
+if (data.sample && Object.keys(data.prefs).length < 15) data.prefs = sample().prefs;
 if (!data.profile.level) data.profile.level = 'principiante';
 
 export const get = () => data;
+export function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { } }
 export function set(fn) {
   fn(data);
-  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { }
+  save();
   listeners.forEach(l => l(data));
 }
 export const onChange = fn => listeners.add(fn);
 export function clearSample() {
-  set(d => { const p = d.profile; Object.assign(d, { sample: false, weights: [], measures: [], prefs: {}, seed: 1, profile: p, routine: {} }); });
+  set(d => { const p = d.profile; Object.assign(d, { sample: false, weights: [], measures: [], prefs: {}, seed: 1, profile: p, routine: {}, diary: {}, onlyLiked: true }); });
 }
 
 // --- cálculos
