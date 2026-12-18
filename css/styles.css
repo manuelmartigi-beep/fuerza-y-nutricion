@@ -385,3 +385,8 @@ em.ok { color: var(--good) } em.warn { color: var(--warn) } em.info, em.neutral 
 .fixbox { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--yl-bg); color: var(--yl-fg); border: 1px solid var(--yl-line); font-size: 14px }
 .fixbox ul { margin: 6px 0; padding-left: 20px }
 .fixbox .small { color: inherit; opacity: .85 }
+.fb.no { color: #C62828 }
+.bk textarea { width: 100%; margin-top: 8px; font: 13px ui-monospace, monospace; padding: 8px; border-radius: 10px; border: 1px solid var(--line, #d0d5db); background: var(--card, #fff); color: inherit; box-sizing: border-box }
+.bk details .row { margin-top: 8px }
+.ver summary { font: 600 15px var(--head, inherit); cursor: pointer }
+.ver p { margin: 8px 0 0 }

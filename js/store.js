@@ -1,5 +1,7 @@
 // Datos del usuario en el dispositivo (localStorage). Se crean datos de ejemplo la primera vez.
 const KEY = 'fyn-data';
+export const APP_NAME = 'Fuerza y Nutrición';
+export const APP_VER = '1.00.00'; // súbelo junto con CACHE de sw.js
 const listeners = new Set();
 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -80,6 +82,21 @@ if (!data.profile.level) data.profile.level = 'principiante';
 }
 
 export const get = () => data;
+
+// copia de seguridad: archivo .json o código FYN1:… para pegar
+export function backupObj() { return { app: 'fuerza-y-nutricion', version: APP_VER, date: new Date().toISOString(), data }; }
+export function backupCode() { return 'FYN1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data)))); }
+export function restore(txt) {
+  let o;
+  try {
+    txt = String(txt || '').trim();
+    if (txt.startsWith('FYN1:')) o = JSON.parse(decodeURIComponent(escape(atob(txt.slice(5)))));
+    else { o = JSON.parse(txt); if (o && o.app === 'fuerza-y-nutricion') o = o.data; }
+  } catch (e) { return 'No es una copia válida de Fuerza y Nutrición.'; }
+  if (!o || typeof o !== 'object' || !o.profile || !Array.isArray(o.weights)) return 'No es una copia válida de Fuerza y Nutrición.';
+  try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { return 'No hay espacio para guardar la copia en este navegador.'; }
+  return '';
+}
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { } }
 export function set(fn) {
   fn(data);

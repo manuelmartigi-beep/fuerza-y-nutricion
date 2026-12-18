@@ -48,3 +48,6 @@ En el repositorio: **Settings → Pages**, *Deploy from a branch*, rama **main**
 
 ### Ajustar días del menú
 En Menú, cada día que se sale del objetivo (calorías ±6 %, proteína corta, grasa >35 %, menos de 400 g de fruta y verdura) muestra una propuesta: qué cantidades cambiar y qué añadir, con los totales resultantes. «Aplicar» lo guarda para ese día, «Ajustar los N días» lo hace en toda la semana y «Deshacer ajuste» lo revierte. Funciona con el menú de la app y con el importado (js/ajuste.js).
+
+### Copia de seguridad y versión
+En Progreso, «Descargar copia» guarda todos tus datos en un archivo .json y «Cargar copia» los recupera (también en otro dispositivo). Si el navegador no deja descargar, «Copiar mis datos» da un código `FYN1:…` para pegar en «Restaurar datos». Abajo del todo aparece la versión, por ejemplo «Fuerza y Nutrición V 1.00.00» (`APP_VER` en js/store.js; súbela junto con `CACHE` de sw.js).

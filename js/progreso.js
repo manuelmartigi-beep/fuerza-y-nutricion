@@ -79,7 +79,22 @@ import * as S from './store.js';
             <button class="btn solid full">Guardar medición de hoy</button>
           </form>
         </details>
-      </section>`;
+      </section>
+
+      <section class="card bk">
+        <h2>Copia de seguridad</h2>
+        <p class="small">Guarda tu perfil, pesajes, medidas, rutina, registro de series, diario, gustos y menús en un archivo, y cárgalo en otro móvil u ordenador. Los datos solo están en este dispositivo: descarga una copia de vez en cuando.</p>
+        <div class="row"><button class="main" id="bkfile">Descargar copia</button><label class="filebtn">Cargar copia<input type="file" id="bkin" accept=".json,.txt,application/json,text/plain" hidden></label></div>
+        <p class="fb" id="bkmsg"></p>
+        <details class="add"><summary>Sin archivos: copiar y pegar un código</summary>
+          <div class="row"><button class="seg" id="bkcopy">Copiar mis datos</button></div>
+          <textarea id="bkbox" hidden readonly rows="3" aria-label="Código con mis datos"></textarea>
+          <textarea id="bkpaste" rows="2" placeholder="FYN1:…" aria-label="Pegar código de datos"></textarea>
+          <div class="row"><button class="main" id="bkrest">Restaurar datos</button></div>
+        </details>
+      </section>
+
+      <details class="card ver" id="appVer"><summary>${S.APP_NAME} V ${S.APP_VER}</summary><p class="small">Si no ves los últimos cambios, cierra la app del todo y vuelve a abrirla.</p></details>`;
     chart();
   }
 
@@ -110,7 +125,13 @@ import * as S from './store.js';
     svg.innerHTML = g;
   }
 
+  const msg = (t, ok) => { const m = document.getElementById('bkmsg'); if (m) { m.className = 'fb ' + (ok ? 'ok' : 'no'); m.textContent = t; } };
+  const doRestore = txt => { const e = S.restore(txt); msg(e || 'Copia cargada. Recargando…', !e); if (!e) setTimeout(() => location.reload(), 500); };
   root.addEventListener('change', ev => {
+    if (ev.target.id === 'bkin') {
+      const f = ev.target.files[0]; if (!f) return;
+      const rd = new FileReader(); rd.onload = () => doRestore(rd.result); rd.onerror = () => msg('No he podido leer el archivo.'); rd.readAsText(f); ev.target.value = ''; return;
+    }
     const el = ev.target.closest('[data-p]'); if (!el) return;
     const k = el.dataset.p, v = el.type === 'number' || k === 'activity' ? Number(el.value) : el.value;
     if (el.type === 'number' && !(v > 0)) return;
@@ -124,6 +145,21 @@ import * as S from './store.js';
     if (b.dataset.tool) S.set(d => { const s = new Set(d.profile.tools); s.has(b.dataset.tool) ? s.delete(b.dataset.tool) : s.add(b.dataset.tool); d.profile.tools = [...s]; });
     if (b.dataset.meals) S.set(d => { d.profile.meals = +b.dataset.meals; });
     if (ev.target.id === 'clear') S.clearSample();
+    if (b.id === 'bkfile') {
+      try {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(S.backupObj(), null, 1)], { type: 'application/json' }));
+        a.download = `fuerza-nutricion-copia-${S.today()}.json`; document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+        msg('Copia creada. Si no se ha descargado, usa «Copiar mis datos».', true);
+      } catch (e) { msg('No se pudo crear el archivo aquí. Usa «Copiar mis datos».'); }
+    }
+    if (b.id === 'bkcopy') {
+      const box = document.getElementById('bkbox'); box.value = S.backupCode(); box.hidden = false; box.select();
+      const ok = () => msg('Copiado. Pégalo en otro dispositivo, en «Restaurar datos».', true);
+      try { navigator.clipboard.writeText(box.value).then(ok, () => msg('Selecciona el texto de la caja y cópialo.', true)); } catch (e) { msg('Selecciona el texto de la caja y cópialo.', true); }
+    }
+    if (b.id === 'bkrest') doRestore(document.getElementById('bkpaste').value);
   });
   root.addEventListener('submit', ev => {
     ev.preventDefault();
