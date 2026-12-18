@@ -45,3 +45,6 @@ En el repositorio: **Settings → Pages**, *Deploy from a branch*, rama **main**
 2. Rutinas semanales, registro de series y progresión automática.
 3. Seguimiento corporal: peso, IMC, perímetros y gráficas.
 4. Nutrición: menús semanales según gustos, calorías y macros, recetas y lista de la compra.
+
+### Ajustar días del menú
+En Menú, cada día que se sale del objetivo (calorías ±6 %, proteína corta, grasa >35 %, menos de 400 g de fruta y verdura) muestra una propuesta: qué cantidades cambiar y qué añadir, con los totales resultantes. «Aplicar» lo guarda para ese día, «Ajustar los N días» lo hace en toda la semana y «Deshacer ajuste» lo revierte. Funciona con el menú de la app y con el importado (js/ajuste.js).
