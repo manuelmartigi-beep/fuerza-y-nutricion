@@ -11,6 +11,11 @@ Fase 0 · demo de ejercicios animados (pendiente de aprobación):
 - Pausa, velocidad (0,25×, 0,5×, 1×), fase del movimiento y respiración, contador de repeticiones.
 - Tres ejercicios: sentadilla goblet, swing con kettlebell y press de hombro con mancuernas.
 
+Ejemplos de las otras secciones (datos de ejemplo en local):
+
+- Mi progreso: perfil, peso con gráfica y tendencia, IMC, % de grasa estimado (fórmula de perímetros), calorías y macros objetivo (Mifflin-St Jeor), perímetros.
+- Nutrición: gustos por alimento, menú semanal generado con calorías y macros por alimento, recetas, días de entreno con más hidratos y lista de la compra.
+
 ## Cómo probarla
 
 Cualquier servidor estático sirve:

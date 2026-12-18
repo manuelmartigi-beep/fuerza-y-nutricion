@@ -78,14 +78,25 @@ import { MUSCLES, poseAt, solve, render } from './figure.js';
   svg.addEventListener('pointercancel', endDrag);
 
   addEventListener('keydown', ev => {
-    if (ev.target.closest('input,textarea')) return;
+    if (!st.visible || ev.target.closest('input,textarea,select')) return;
     if (ev.key === ' ' && !ev.target.closest('button')) { ev.preventDefault(); st.playing = !st.playing; drawPlay(); }
     if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { st.target += ev.key === 'ArrowLeft' ? -15 : 15; drawViews(); }
   });
 
+  const views = ['ejercicios', 'progreso', 'nutricion'];
+  function route() {
+    const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ejercicios';
+    views.forEach(x => { $('v-' + x).hidden = x !== v; });
+    document.querySelectorAll('#nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
+    st.visible = v === 'ejercicios';
+  }
+  addEventListener('hashchange', route);
+  route();
+
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!st.visible) { requestAnimationFrame(frame); return; }
     const e = EXERCISES[st.ex];
     if (st.playing) st.time += dt * st.speed;
     else if (reduce && st.time === 0) st.time = e.duration * .45;
