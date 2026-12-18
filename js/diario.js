@@ -39,7 +39,7 @@ import { evaluate, week, weekday } from './nutri.js';
         ${E.checks.length ? `<ul class="checks">${E.checks.map(c => `<li class="s-${c.status}"><i>${ICON[c.status]}</i><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p></div></li>`).join('')}</ul>` : ''}
       </section>
 
-      ${mealsFor(d.profile.meals).map(m => {
+      ${(() => { const base = mealsFor(d.profile.meals), ids = base.map(m => m.id); const extra = mealsFor(5).filter(m => !ids.includes(m.id) && (day[m.id] || []).length); return mealsFor(5).filter(m => ids.includes(m.id) || extra.includes(m)); })().map(m => {
         const list = day[m.id] || [];
         const kc = list.reduce((a, it) => a + (FOODS[it.f]?.v[0] || 0) * it.g / 100, 0);
         return `<section class="card">

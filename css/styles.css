@@ -318,3 +318,22 @@ em.ok { color: var(--good) } em.warn { color: var(--warn) } em.info, em.neutral 
 .vt i.lo { background: #E0A100 } .vt i.hi { background: var(--bad) }
 
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important } }
+
+/* importar menú */
+.filebtn { position: relative; display: inline-flex; flex-direction: row; justify-content: center; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--main); color: var(--main-fg, #fff); font: 600 14px var(--body, inherit); cursor: pointer }
+.filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer }
+.filebtn:focus-within { outline: 2px solid var(--main); outline-offset: 2px }
+.paste { margin-top: 10px }
+.paste summary { cursor: pointer; color: var(--main); font-weight: 600; min-height: 32px }
+.paste textarea { width: 100%; box-sizing: border-box; margin: 8px 0; font: 14px/1.4 var(--body, inherit); padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg) }
+.imp .rv h3 { margin: 14px 0 4px; font-size: 15px }
+.imp .ing li { grid-template-columns: minmax(0, 1fr) auto 40px; align-items: center }
+.imp .nm small { display: block; color: var(--muted); font-size: 12px }
+.imp .gi { flex-direction: row; align-items: center; gap: 4px; color: var(--muted) }
+.imp .gi input { width: 72px; min-height: 36px; text-align: end }
+.imp .x { min-height: 36px; padding: 0; justify-content: center }
+.unk { margin-top: 12px }
+.unk .ur { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px }
+.unk select { min-height: 36px; max-width: 220px }
+.fb.bad { color: #C62828 }
+.imp .ing li > span.nm { text-align: start }
