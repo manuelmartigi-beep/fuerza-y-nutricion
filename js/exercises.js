@@ -16,6 +16,29 @@ const pressStand = { torso: 0, thighP: 0, thighA: 6, shinP: 0, shinA: 4 };
 const pressRack = { ...pressStand, uaP: 15, uaA: 80, faP: 10, faA: 175 };
 const pressTop = { ...pressStand, uaP: 8, uaA: 168, faP: 5, faA: 178 };
 
+// Flexiones y plancha: manos colocadas en el suelo con cinemática inversa (ik).
+const body = a => ({ torso: 90 - a, thighP: -(90 - a), thighA: 3, shinP: -(90 - a), shinA: 0, footP: -15, uaP: 0, uaA: 0, faP: 0, faA: 0, headUp: .1 });
+const pushTop = { ...body(17), ik: 1, hx: .26, hy: .03, hz: 1.33, poleX: .3, poleY: .6, poleZ: -.7 };
+const pushLow = { ...body(6), ik: 1, hx: .26, hy: .03, hz: 1.33, poleX: .3, poleY: .6, poleZ: -.7 };
+const plank = { ...body(7), ik: 1, hx: .2, hy: .04, hz: 1.62, poleX: .1, poleY: -1, poleZ: 0 };
+const plank2 = { ...plank, torso: 82.4, thighP: -82.4, shinP: -82.4 };
+
+const lungeTop = { torso: 2, thighP: 0, thighA: 6, shinP: 0, shinA: 4, footP: 90, uaP: 0, uaA: 5, faP: 0, faA: 3 };
+const lungeLow = { ...lungeTop, torso: 10, thighPL: 82, shinPL: -8, thighPR: -12, shinPR: -100, footPR: -30, footPL: 90 };
+const lungeTop2 = { ...lungeTop, thighPL: 0, shinPL: 0, thighPR: 0, shinPR: 0, footPR: 90, footPL: 90 };
+
+const rowLow = { torso: 52, thighP: 22, thighA: 7, shinP: -10, shinA: 4, uaP: 0, uaA: 6, faP: 0, faA: 2 };
+const rowTop = { ...rowLow, uaP: -72, uaA: 14, faP: -4, faA: 4 };
+
+const rdlTop = { torso: 2, thighP: 2, thighA: 7, shinP: -2, shinA: 4, uaP: 6, uaA: 4, faP: 6, faA: 2 };
+const rdlLow = { torso: 74, thighP: 24, thighA: 7, shinP: -8, shinA: 4, uaP: 0, uaA: 6, faP: 0, faA: 2 };
+
+const curlLow = { ...stand, torso: 0, uaP: 4, uaA: 6, faP: 6, faA: 6 };
+const curlTop = { ...curlLow, uaP: 10, faP: 150, faA: 10 };
+
+const latLow = { ...stand, torso: 1, uaP: 8, uaA: 6, faP: 10, faA: 8 };
+const latTop = { ...latLow, uaA: 86, faA: 82 };
+
 export const EXERCISES = [
   {
     id: 'sentadilla-goblet',
@@ -23,6 +46,7 @@ export const EXERCISES = [
     equipLabel: 'Kettlebell o mancuerna',
     level: 'Principiante',
     equip: 'kb-goblet',
+    tools: ['kb', 'db'], pattern: 'rodilla', kind: 'compuesto', sets: 3, reps: '10',
     duration: 3.6,
     keys: [
       { t: 0, p: gobletTop }, { t: .42, p: gobletLow }, { t: .52, p: gobletLow },
@@ -56,6 +80,7 @@ export const EXERCISES = [
     equipLabel: 'Kettlebell',
     level: 'Intermedio',
     equip: 'kb-swing',
+    tools: ['kb'], pattern: 'bisagra', kind: 'potencia', sets: 4, reps: '15',
     duration: 2.0,
     keys: [
       { t: 0, p: swingTop }, { t: .45, p: swingLow }, { t: .55, p: swingLow2 },
@@ -89,6 +114,7 @@ export const EXERCISES = [
     equipLabel: 'Mancuernas',
     level: 'Principiante',
     equip: 'db',
+    tools: ['db'], pattern: 'empuje-v', kind: 'compuesto', sets: 3, reps: '10',
     duration: 3.2,
     keys: [
       { t: 0, p: pressRack }, { t: .08, p: pressRack }, { t: .45, p: pressTop },
@@ -114,5 +140,168 @@ export const EXERCISES = [
       'Bajar solo a medias.',
       'Impulsarse con las piernas (eso ya sería un push press).',
     ],
+  },
+  {
+    id: 'flexiones',
+    name: 'Flexiones',
+    equipLabel: 'Peso corporal',
+    level: 'Principiante',
+    equip: null,
+    tools: ['bw'], pattern: 'empuje-h', cz: .7, kind: 'compuesto', sets: 3, reps: '8–15',
+    duration: 2.6,
+    keys: [{ t: 0, p: pushTop }, { t: .45, p: pushLow }, { t: .52, p: pushLow }, { t: .9, p: pushTop }, { t: 1, p: pushTop }],
+    phases: [
+      { to: .45, label: 'Baja con el cuerpo recto · inspira', effort: .5 },
+      { to: .52, label: 'Pecho cerca del suelo', effort: .75 },
+      { to: .9, label: 'Empuja el suelo · espira', effort: 1 },
+      { to: 1, label: 'Arriba · abdomen firme', effort: .35 },
+    ],
+    work: { pectorales: 'p', triceps: 'p', deltoides: 's', abdominales: 's' },
+    dose: { sets: '3 series', reps: '8–15 repeticiones', rest: '60–90 s de descanso', tempo: 'Tempo 2-1-1' },
+    steps: [
+      'Manos algo más abiertas que los hombros y el cuerpo en línea recta de la cabeza a los talones.',
+      'Aprieta glúteos y abdomen para que la cadera no se hunda.',
+      'Baja con los codos a unos 45° del cuerpo hasta que el pecho casi toque el suelo.',
+      'Empuja el suelo hasta estirar los brazos sin bloquear de golpe.',
+      'Si cuesta, apoya las rodillas o las manos en una superficie elevada.',
+    ],
+    mistakes: ['Cadera hundida o demasiado alta.', 'Codos abiertos a 90° (carga el hombro).', 'Recorrido corto.', 'Cabeza adelantada buscando el suelo.'],
+  },
+  {
+    id: 'plancha',
+    name: 'Plancha frontal',
+    equipLabel: 'Peso corporal',
+    level: 'Principiante',
+    equip: null,
+    tools: ['bw'], pattern: 'core', cz: .8, kind: 'core', sets: 3, reps: '30–45 s',
+    duration: 4,
+    keys: [{ t: 0, p: plank }, { t: .5, p: plank2 }, { t: 1, p: plank }],
+    phases: [
+      { to: .5, label: 'Mantén · respira normal', effort: .85 },
+      { to: 1, label: 'Glúteos y abdomen apretados', effort: .9 },
+    ],
+    work: { abdominales: 'p', deltoides: 's', gluteos: 's', cuadriceps: 's' },
+    dose: { sets: '3 series', reps: '30–45 s', rest: '45 s de descanso', tempo: 'Isométrico' },
+    steps: [
+      'Antebrazos en el suelo con los codos justo debajo de los hombros.',
+      'Estira las piernas y apóyate en las puntas de los pies.',
+      'Cuerpo en línea recta: aprieta glúteos y lleva el ombligo hacia dentro.',
+      'Mantén la posición respirando sin contener el aire.',
+    ],
+    mistakes: ['Cadera hundida (carga la zona lumbar).', 'Glúteos muy arriba.', 'Hombros por delante de los codos.', 'Aguantar la respiración.'],
+  },
+  {
+    id: 'zancada-atras',
+    name: 'Zancada atrás',
+    equipLabel: 'Mancuernas o peso corporal',
+    level: 'Principiante',
+    equip: 'dbn',
+    tools: ['db', 'bw'], pattern: 'rodilla', kind: 'compuesto', unilateral: true, sets: 3, reps: '10 por pierna',
+    duration: 3.4,
+    keys: [{ t: 0, p: lungeTop }, { t: .42, p: lungeLow }, { t: .52, p: lungeLow }, { t: .92, p: lungeTop2 }, { t: 1, p: lungeTop2 }],
+    phases: [
+      { to: .42, label: 'Paso atrás y baja · inspira', effort: .45 },
+      { to: .52, label: 'Rodilla trasera cerca del suelo', effort: .7 },
+      { to: .92, label: 'Empuja con el pie delantero · espira', effort: 1 },
+      { to: 1, label: 'De pie · cambia de pierna', effort: .25 },
+    ],
+    work: { cuadriceps: 'p', gluteos: 'p', aductores: 's', isquios: 's', abdominales: 's', antebrazo: 's' },
+    dose: { sets: '3 series', reps: '8–12 por pierna', rest: '90 s de descanso', tempo: 'Tempo 2-1-1' },
+    steps: [
+      'De pie con una mancuerna en cada mano y los brazos relajados.',
+      'Da un paso largo hacia atrás apoyando la punta del pie.',
+      'Baja en vertical hasta que la rodilla trasera casi toque el suelo.',
+      'Empuja con todo el pie delantero para volver a la posición inicial.',
+    ],
+    mistakes: ['Rodilla delantera que se va hacia dentro.', 'Paso demasiado corto.', 'Inclinar el tronco en exceso.', 'Impulsarse con el pie de atrás.'],
+  },
+  {
+    id: 'remo-inclinado',
+    name: 'Remo inclinado',
+    equipLabel: 'Mancuernas',
+    level: 'Principiante',
+    equip: 'dbn',
+    tools: ['db', 'kb'], pattern: 'tiron-h', kind: 'compuesto', sets: 3, reps: '10–12',
+    duration: 2.8,
+    keys: [{ t: 0, p: rowLow }, { t: .1, p: rowLow }, { t: .45, p: rowTop }, { t: .55, p: rowTop }, { t: 1, p: rowLow }],
+    phases: [
+      { to: .1, label: 'Bisagra · espalda neutra', effort: .4 },
+      { to: .45, label: 'Tira de los codos hacia la cadera · espira', effort: 1 },
+      { to: .55, label: 'Junta las escápulas', effort: .8 },
+      { to: 1, label: 'Baja controlado · inspira', effort: .45 },
+    ],
+    work: { dorsales: 'p', trapecio: 'p', biceps: 's', deltoides: 's', erectores: 's', antebrazo: 's' },
+    dose: { sets: '3–4 series', reps: '10–12 repeticiones', rest: '90 s de descanso', tempo: 'Tempo 1-1-2' },
+    steps: [
+      'Rodillas algo flexionadas y tronco inclinado unos 45° con la espalda recta.',
+      'Mancuernas colgando bajo los hombros, palmas mirándose.',
+      'Tira de los codos hacia atrás, rozando el cuerpo, hasta la cadera.',
+      'Junta las escápulas un instante y baja despacio.',
+    ],
+    mistakes: ['Redondear la espalda.', 'Tirar con impulso del tronco.', 'Subir los hombros hacia las orejas.', 'Codos muy abiertos.'],
+  },
+  {
+    id: 'peso-muerto-rumano',
+    name: 'Peso muerto rumano',
+    equipLabel: 'Mancuernas o kettlebell',
+    level: 'Intermedio',
+    equip: 'db',
+    tools: ['db', 'kb'], pattern: 'bisagra', kind: 'compuesto', sets: 3, reps: '10',
+    duration: 3.6,
+    keys: [{ t: 0, p: rdlTop }, { t: .45, p: rdlLow }, { t: .52, p: rdlLow }, { t: .9, p: rdlTop }, { t: 1, p: rdlTop }],
+    phases: [
+      { to: .45, label: 'Cadera atrás · pesas pegadas a las piernas', effort: .55 },
+      { to: .52, label: 'Notas el estiramiento detrás del muslo', effort: .75 },
+      { to: .9, label: 'Empuja la cadera adelante · espira', effort: 1 },
+      { to: 1, label: 'Arriba · glúteos apretados', effort: .3 },
+    ],
+    work: { isquios: 'p', gluteos: 'p', erectores: 's', antebrazo: 's', trapecio: 's' },
+    dose: { sets: '3 series', reps: '8–12 repeticiones', rest: '90–120 s de descanso', tempo: 'Tempo 3-1-1' },
+    steps: [
+      'De pie, pies a la anchura de la cadera y mancuernas delante de los muslos.',
+      'Rodillas un poco flexionadas y fijas durante todo el movimiento.',
+      'Lleva la cadera hacia atrás deslizando las pesas por las piernas con la espalda recta.',
+      'Baja hasta notar tensión en los isquios (a media tibia más o menos).',
+      'Sube empujando la cadera hacia delante.',
+    ],
+    mistakes: ['Redondear la espalda.', 'Convertirlo en una sentadilla doblando mucho las rodillas.', 'Separar las pesas del cuerpo.', 'Hiperextender la lumbar arriba.'],
+  },
+  {
+    id: 'curl-biceps',
+    name: 'Curl de bíceps',
+    equipLabel: 'Mancuernas',
+    level: 'Principiante',
+    equip: 'db',
+    tools: ['db', 'kb'], pattern: 'brazos', kind: 'aislamiento', sets: 3, reps: '12',
+    duration: 2.6,
+    keys: [{ t: 0, p: curlLow }, { t: .4, p: curlTop }, { t: .5, p: curlTop }, { t: 1, p: curlLow }],
+    phases: [
+      { to: .4, label: 'Sube sin mover los codos · espira', effort: 1 },
+      { to: .5, label: 'Aprieta arriba', effort: .8 },
+      { to: 1, label: 'Baja despacio · inspira', effort: .5 },
+    ],
+    work: { biceps: 'p', antebrazo: 's' },
+    dose: { sets: '2–3 series', reps: '10–15 repeticiones', rest: '60 s de descanso', tempo: 'Tempo 1-1-2' },
+    steps: ['De pie con los codos pegados al cuerpo y las palmas hacia delante.', 'Flexiona los codos subiendo las mancuernas hacia los hombros.', 'Baja despacio hasta estirar los brazos.'],
+    mistakes: ['Balancear el tronco.', 'Adelantar los codos.', 'Bajar a medias.'],
+  },
+  {
+    id: 'elevaciones-laterales',
+    name: 'Elevaciones laterales',
+    equipLabel: 'Mancuernas',
+    level: 'Principiante',
+    equip: 'dbn',
+    tools: ['db'], pattern: 'hombro', kind: 'aislamiento', sets: 3, reps: '12–15',
+    duration: 2.8,
+    keys: [{ t: 0, p: latLow }, { t: .4, p: latTop }, { t: .5, p: latTop }, { t: 1, p: latLow }],
+    phases: [
+      { to: .4, label: 'Sube los brazos en cruz · espira', effort: 1 },
+      { to: .5, label: 'A la altura de los hombros', effort: .8 },
+      { to: 1, label: 'Baja controlado · inspira', effort: .45 },
+    ],
+    work: { deltoides: 'p', trapecio: 's' },
+    dose: { sets: '3 series', reps: '12–15 repeticiones', rest: '60 s de descanso', tempo: 'Tempo 1-1-2' },
+    steps: ['De pie, mancuernas a los lados y codos ligeramente flexionados.', 'Eleva los brazos hacia los lados hasta la altura de los hombros.', 'Baja despacio sin dejar caer las pesas.'],
+    mistakes: ['Subir con impulso.', 'Encoger los hombros.', 'Pasar de la altura de los hombros con mucho peso.'],
   },
 ];

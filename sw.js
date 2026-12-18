@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que funcione sin conexión.
-const CACHE = 'fyn-v2';
-const SHELL = ['./', 'index.html', 'css/styles.css', 'js/app.js', 'js/figure.js', 'js/exercises.js', 'js/store.js', 'js/foods.js', 'js/progreso.js', 'js/nutricion.js', 'manifest.webmanifest', 'icons/icon.svg'];
+const CACHE = 'fyn-v3';
+const SHELL = ['./', 'index.html', 'css/styles.css', 'js/app.js', 'js/figure.js', 'js/exercises.js', 'js/store.js', 'js/analisis.js', 'js/rutina.js', 'js/foods.js', 'js/progreso.js', 'js/nutricion.js', 'manifest.webmanifest', 'icons/icon.svg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

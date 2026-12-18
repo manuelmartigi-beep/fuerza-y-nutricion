@@ -9,7 +9,8 @@ Fase 0 · demo de ejercicios animados (pendiente de aprobación):
 - Figura articulada en 3D muy ligera, dibujada en SVG, que se puede girar (frontal, ¾, lateral, espalda o arrastrando).
 - Músculos principales en rojo y secundarios en naranja, que se iluminan en la fase de esfuerzo.
 - Pausa, velocidad (0,25×, 0,5×, 1×), fase del movimiento y respiración, contador de repeticiones.
-- Tres ejercicios: sentadilla goblet, swing con kettlebell y press de hombro con mancuernas.
+- Diez ejercicios: sentadilla goblet, swing, press de hombro, flexiones, plancha, zancada atrás, remo inclinado, peso muerto rumano, curl de bíceps y elevaciones laterales, con filtros por material y músculo.
+- Rutina: creador de rutina semanal con análisis automático (patrones básicos, empuje/tirón, volumen por músculo, frecuencia, descanso, duración, orden y nivel) y propuestas de arreglo (`js/analisis.js`).
 
 Ejemplos de las otras secciones (datos de ejemplo en local):
 

@@ -55,31 +55,51 @@ export function poseAt(keys, u) {
   return p;
 }
 
-// Calcula las articulaciones en 3D y apoya los pies en el suelo.
+// Calcula las articulaciones en 3D y apoya la figura en el suelo.
+// Campos opcionales: sufijo L/R para un lado (p. ej. thighPL), footP (inclinación del pie, 90 = plano),
+// ik = true con hx, hy, hz: posición de las manos en el mundo (flexiones, plancha), y pole* para el codo.
 export function solve(q) {
   const t = q.torso * R;
   const up = [0, Math.cos(t), Math.sin(t)], fwd = [0, -Math.sin(t), Math.cos(t)];
   const S = mul(up, DIM.torso);
-  const J = { P: [0, 0, 0], S, head: add(S, mul(unit(add(up, [0, .5, 0])), DIM.neck + DIM.head)) };
+  const hu = unit(add(up, [0, q.headUp ?? .5, 0]));
+  const J = { P: [0, 0, 0], S, head: add(S, mul(hu, DIM.neck + DIM.head)) };
   const D = {};
+  const g = (n, k) => q[n + k] ?? q[n];
   for (const s of [1, -1]) {
     const k = s > 0 ? 'L' : 'R';
     const hip = [s * DIM.hw, 0, 0];
-    const knee = add(hip, mul(dir(q.thighP, q.thighA, s), DIM.thigh));
-    const ankle = add(knee, mul(dir(q.shinP, q.shinA, s), DIM.shin));
+    const knee = add(hip, mul(dir(g('thighP', k), g('thighA', k), s), DIM.thigh));
+    const ankle = add(knee, mul(dir(g('shinP', k), g('shinA', k), s), DIM.shin));
+    const fd = dir(g('footP', k) ?? 90, 0, s);
+    const toe = add(ankle, add(mul(fd, DIM.foot * .85), [s * .035, 0, 0]));
+    const heel = add(ankle, mul(fd, -.05));
     const sh = add(S, [s * DIM.sw, 0, 0]);
-    const dF = dir(q.faP, q.faA, s);
-    const elbow = add(sh, mul(dir(q.uaP, q.uaA, s), DIM.ua));
+    const dF = dir(g('faP', k), g('faA', k), s);
+    const elbow = add(sh, mul(dir(g('uaP', k), g('uaA', k), s), DIM.ua));
     const wrist = add(elbow, mul(dF, DIM.fa));
-    Object.assign(J, { ['hip' + k]: hip, ['knee' + k]: knee, ['ankle' + k]: ankle, ['sh' + k]: sh, ['elbow' + k]: elbow, ['wrist' + k]: wrist });
+    Object.assign(J, { ['hip' + k]: hip, ['knee' + k]: knee, ['ankle' + k]: ankle, ['toe' + k]: toe, ['heel' + k]: heel, ['sh' + k]: sh, ['elbow' + k]: elbow, ['wrist' + k]: wrist });
     D['fa' + k] = dF;
   }
-  const a = J.ankleL, shift = [0, .075 - a[1], -a[2]];
+  // suelo: el punto más bajo del pie toca el suelo; el tobillo izquierdo queda fijo en z = 0
+  const low = Math.min(J.toeL[1], J.heelL[1], J.toeR[1], J.heelR[1]) - .035;
+  const shift = [0, -low, -J.ankleL[2]];
   for (const n in J) J[n] = add(J[n], shift);
+  if (q.ik) {
+    for (const s of [1, -1]) {
+      const k = s > 0 ? 'L' : 'R';
+      const sh = J['sh' + k], T = [s * q.hx, q.hy, q.hz];
+      const v = sub(T, sh), dl = clamp(len(v), .05, DIM.ua + DIM.fa - .001), u = unit(v);
+      const x = (DIM.ua ** 2 - DIM.fa ** 2 + dl ** 2) / (2 * dl), h = Math.sqrt(Math.max(0, DIM.ua ** 2 - x * x));
+      const pole = [s * (q.poleX ?? .5), q.poleY ?? .6, q.poleZ ?? -.5];
+      const pv = unit(sub(pole, mul(u, dot(pole, u))));
+      J['elbow' + k] = add(add(sh, mul(u, x)), mul(pv, h));
+      J['wrist' + k] = add(sh, mul(u, dl));
+      D['fa' + k] = unit(sub(J['wrist' + k], J['elbow' + k]));
+    }
+  }
   for (const s of [1, -1]) {
     const k = s > 0 ? 'L' : 'R';
-    J['toe' + k] = add(J['ankle' + k], [s * .035, -.05, DIM.foot * .85]);
-    J['heel' + k] = add(J['ankle' + k], [0, -.055, -.05]);
     J['hand' + k] = add(J['wrist' + k], mul(D['fa' + k], .045));
   }
   J.up = up; J.fwd = fwd; J.D = D;
@@ -102,7 +122,8 @@ const f = n => n.toFixed(1);
 export function render(svg, J, opt) {
   const th = opt.theta * R, ct = Math.cos(th), st = Math.sin(th);
   const cam = [-st, 0, ct];
-  const pr = p => [CX + (p[0] * ct + p[2] * st) * SC, GY - p[1] * SC];
+  const cz = opt.cz || 0;
+  const pr = p => [CX + (p[0] * ct + (p[2] - cz) * st) * SC, GY - p[1] * SC];
   const dp = p => dot(p, cam);
   const mid = (a, b) => mul(add(a, b), .5);
   const items = [];
@@ -223,9 +244,9 @@ export function render(svg, J, opt) {
           `<circle class="kl" cx="${f(b[0] - .025 * SC)}" cy="${f(b[1] - .03 * SC)}" r="${f(.022 * SC)}"/>`;
       }
     });
-  } else if (opt.equip === 'db') {
+  } else if (opt.equip === 'db' || opt.equip === 'dbn') {
     for (const k of ['L', 'R']) {
-      const c = J['hand' + k], X = [1, 0, 0];
+      const c = J['hand' + k], X = opt.equip === 'dbn' ? [0, 0, 1] : [1, 0, 0];
       items.push({
         d: dp(c) + .02, svg: () => {
           const seg = (a, b, w, cls) => {

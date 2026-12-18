@@ -15,7 +15,7 @@ function sample() {
   const md = n => { const d = new Date(now); d.setDate(d.getDate() - n); return iso(d); };
   return {
     sample: true,
-    profile: { sex: 'h', age: 40, height: 178, activity: 1.55, goal: 'perder', days: [0, 2, 4] },
+    profile: { sex: 'h', age: 40, height: 178, activity: 1.55, goal: 'perder', days: [0, 2, 4], level: 'principiante' },
     weights,
     measures: [
       { date: md(84), cintura: 94, cadera: 103, pecho: 104, brazo: 34, muslo: 58, cuello: 39 },
@@ -24,12 +24,23 @@ function sample() {
     ],
     prefs: { pollo: 1, avena: 1, platano: 1, salmon: 1, huevo: 1, merluza: -1, tofu: -1, champinon: -1 },
     seed: 1,
+    routine: sampleRoutine(),
+  };
+}
+
+export function sampleRoutine() {
+  return {
+    0: [{ id: 'sentadilla-goblet', sets: 3, reps: '10' }, { id: 'flexiones', sets: 3, reps: '10' }, { id: 'remo-inclinado', sets: 3, reps: '12' }, { id: 'plancha', sets: 3, reps: '30 s' }],
+    2: [{ id: 'peso-muerto-rumano', sets: 3, reps: '10' }, { id: 'press-hombro', sets: 3, reps: '10' }, { id: 'zancada-atras', sets: 3, reps: '10 por pierna' }],
+    4: [{ id: 'swing-kettlebell', sets: 4, reps: '15' }, { id: 'flexiones', sets: 3, reps: '12' }, { id: 'curl-biceps', sets: 2, reps: '12' }, { id: 'elevaciones-laterales', sets: 3, reps: '15' }],
   };
 }
 
 let data;
 try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
 if (!data || !data.profile) data = sample();
+if (!data.routine) data.routine = sampleRoutine();
+if (!data.profile.level) data.profile.level = 'principiante';
 
 export const get = () => data;
 export function set(fn) {
@@ -39,7 +50,7 @@ export function set(fn) {
 }
 export const onChange = fn => listeners.add(fn);
 export function clearSample() {
-  set(d => { const p = d.profile; Object.assign(d, { sample: false, weights: [], measures: [], prefs: {}, seed: 1, profile: p }); });
+  set(d => { const p = d.profile; Object.assign(d, { sample: false, weights: [], measures: [], prefs: {}, seed: 1, profile: p, routine: {} }); });
 }
 
 // --- cálculos
