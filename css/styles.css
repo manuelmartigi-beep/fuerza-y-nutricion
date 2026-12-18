@@ -363,3 +363,12 @@ em.ok { color: var(--good) } em.warn { color: var(--warn) } em.info, em.neutral 
 .lhist td { border-top: 1px solid var(--line); padding: 6px 4px; font-variant-numeric: tabular-nums }
 .lhist .x { min-height: 32px; padding: 0 8px }
 .rn .nx { display: block; color: var(--main) !important; font-weight: 600 }
+
+.addf { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; padding: 10px; border-radius: 12px; background: var(--ctl) }
+.addf #axf { flex: 1 1 220px; min-height: 40px }
+.addf label { flex-direction: row; align-items: center; gap: 4px }
+.addf #axg { width: 80px; min-height: 40px; text-align: end }
+.addf .chk { margin: 0; min-height: 40px }
+.addb { margin-top: 8px }
+.addl .x { min-height: 28px; padding: 0 6px; margin-left: 2px }
+.tag.add { background: var(--acc-soft); color: var(--main) }

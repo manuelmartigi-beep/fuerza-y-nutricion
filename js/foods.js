@@ -81,6 +81,7 @@ add(4, [
   ['pancenteno', 'Pan de centeno', 259, 8.5, 48, 3.3, 6, { r: 'cb' }],
   ['biscotes', 'Pan tostado (biscotes)', 400, 12, 72, 6, 4, { r: 'cb' }],
   ['tortitas', 'Tortitas de arroz', 387, 8, 80, 3, 3, { r: 'cb' }],
+  ['palomitas', 'Palomitas de maíz sin aceite', 387, 12.9, 62, 4.5, 14.5, { r: 'x' }],
   ['copos', 'Copos de maíz', 375, 7, 84, 1, 3, { r: 'cb' }],
   ['muesli', 'Muesli sin azúcar', 360, 10, 62, 6, 8, { r: 'cb' }],
   ['arroz', 'Arroz cocido', 130, 2.7, 28, .3, .4, { r: 'c' }],

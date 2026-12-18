@@ -1,7 +1,7 @@
 // Menú semanal: tus alimentos (me gusta / no me gusta), generador de menús con esos alimentos,
 // recetas, lista de la compra y paso al diario.
 import * as S from './store.js';
-import { FOODS, CATS, mealsFor, RECIPES, PANTRY, macros, qty, has, norm } from './foods.js';
+import { FOODS, CATS, mealsFor, RECIPES, PANTRY, macros, qty, has, norm, search } from './foods.js';
 import { dayTargets, evaluatePlan } from './nutri.js';
 import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar.js';
 
@@ -10,7 +10,7 @@ import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar
   const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const n0 = v => Math.round(v).toLocaleString('es-ES');
-  const ui = { skip: {}, imp: null, rday: 0, day: (new Date().getDay() + 6) % 7, list: false, q: '', cat: -1, show: 'all', foods: false, msg: '' };
+  const ui = { skip: {}, imp: null, rday: 0, addTo: null, day: (new Date().getDay() + 6) % 7, list: false, q: '', cat: -1, show: 'all', foods: false, msg: '' };
 
   function rng(seed) { let a = seed * 2654435761 >>> 0; return () => { a = a + 0x6D2B79F5 >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const cl = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -93,7 +93,10 @@ import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar
     const d = S.get(), ok = allowedFn(), r = rng(d.seed || 1);
     const usedR = {}, usedF = {}, warn = new Set(), prev = {}, days = [];
     for (let i = 0; i < 7; i++) {
-      const T = dayTargets(i); if (!T) return null;
+      const T0 = dayTargets(i); if (!T0) return null;
+      // tus alimentos añadidos cuentan primero: el resto del menú se ajusta a lo que queda
+      const EX = extrasFor(d, i), xm = macros(Object.fromEntries(EX.map(x => [x.f, x.g])));
+      const T = { ...T0, kcal: Math.max(T0.kcal * .5, T0.kcal - xm[0]), prot: Math.max(T0.prot * .5, T0.prot - xm[1]), fat: Math.max(T0.fat * .5, T0.fat - xm[3]) };
       const meals = mealsFor(d.profile.meals).map(meal => {
         const cands = RECIPES.filter(x => (x.m.includes(meal.id) || (meal.id === 'alm' && x.m.includes('mer'))) && Object.keys(x.i).every(ok) && prev[meal.id] !== x.n && (usedR[x.n] || 0) < 2);
         let out;
@@ -106,9 +109,10 @@ import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar
         } else out = compose(meal, T, ok, usedF, r, warn);
         return { meal, ...out, mac: macros(out.ing) };
       });
+      addExtras(meals, EX);
       let tot = [0, 0, 0, 0, 0]; meals.forEach(m => m.mac.forEach((v, k) => tot[k] += v));
       // Día corto de proteína: cazo de proteína en polvo en la merienda (o en el desayuno)
-      const gap = T.prot - tot[1];
+      const gap = T0.prot - tot[1];
       if (gap > 12 && d.prefs.whey !== -1) {
         const n = Math.min(2, Math.max(1, Math.round(gap / 23))), host = meals.find(m => m.meal.id === 'mer') || meals.find(m => m.meal.id === 'alm') || meals[0];
         host.ing = { ...host.ing, whey: 30 * n };
@@ -125,7 +129,7 @@ import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar
         for (const m of meals) m.mac = macros(m.ing);
         tot = [0, 0, 0, 0, 0]; meals.forEach(m => m.mac.forEach((v, k) => tot[k] += v));
       }
-      days.push({ T, meals, tot });
+      days.push({ T: T0, meals, tot });
     }
     return { days, warn: [...warn] };
   }
@@ -156,6 +160,23 @@ import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar
   function dateOf(day) { const now = new Date(), wd = (now.getDay() + 6) % 7, x = new Date(now); x.setDate(now.getDate() + (day - wd)); return S.iso(x); }
   const eaten = m => Object.entries(m.ing).filter(([f]) => !ui.skip[`${ui.day}:${m.meal.id}:${f}`]).map(([f, g]) => ({ f, g }));
 
+  // Alimentos que añades tú a una comida: un día concreto o todos los días
+  function extrasFor(d, day) { return (d.extras || []).map((x, i) => ({ ...x, i })).filter(x => x.days === 'all' || (x.days || []).includes(day)); }
+  function addExtras(meals, EX) {
+    for (const x of EX) {
+      let m = meals.find(m => m.meal.id === x.meal);
+      if (!m) {
+        const order = ['des', 'alm', 'com', 'mer', 'cen'], idx = order.indexOf(x.meal);
+        m = meals.filter(mm => order.indexOf(mm.meal.id) <= idx).pop() || meals[0];
+        if (!m) continue;
+      }
+      m.ing = { ...m.ing, [x.f]: (m.ing[x.f] || 0) + x.g };
+      (m.added ||= []).push(x);
+    }
+    for (const m of meals) m.mac = macros(m.ing);
+  }
+  const withExtras = (d, week) => week.map((day, i) => { const w = JSON.parse(JSON.stringify(day || {})); for (const x of extrasFor(d, i)) (w[x.meal] ||= []).push({ f: x.f, g: x.g }); return w; });
+
   // Menú importado (PDF o texto de un especialista) con la misma forma que el generado
   function importedDays(week) {
     return week.map((day, i) => {
@@ -164,6 +185,7 @@ import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar
         const ing = {}; for (const it of day[id]) ing[it.f] = (ing[it.f] || 0) + it.g;
         return { meal: { id, l: MEAL_L[id] }, name: Object.keys(ing).map(f => FOODS[f].n).join(', '), ing, steps: [], mac: macros(ing) };
       });
+      addExtras(meals, extrasFor(S.get(), i));
       const tot = [0, 0, 0, 0, 0]; meals.forEach(m => m.mac.forEach((v, k) => tot[k] += v));
       return { T, meals, tot };
     });
@@ -245,7 +267,7 @@ import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar
         <div class="degs week">${days.map((x, i) => `<button class="deg${i === ui.day ? ' r' : ''}" data-d="${i}" aria-pressed="${i === ui.day}"><b>${DAYS[i].slice(0, 3)}</b><span>${n0(x.tot[0])} kcal</span><span>${x.T.training ? 'Entreno' : 'Descanso'}</span></button>`).join('')}</div>
         <div class="row" style="margin-top:10px">${useImp ? '' : '<button id="regen">Otra semana</button>'}<button id="shop" aria-expanded="${ui.list}">Lista de la compra</button><button class="main" id="todiary">Apuntar el ${DAYS[ui.day].toLowerCase()} en el diario</button></div>
         ${ui.msg ? `<p class="fb ok">${esc(ui.msg)}</p>` : ''}
-        ${useImp ? `<h2 style="margin-top:14px">Valoración del menú</h2>${planEval(d.imported.week)}` : ''}
+        ${useImp ? `<h2 style="margin-top:14px">Valoración del menú</h2>${planEval(withExtras(d, d.imported.week))}` : ''}
         ${ui.list ? `<div class="shop">
           <div class="row"><h3 class="sp">Lista de la compra · 7 días</h3><button id="copy">Copiar</button></div>
           <div class="shopc">${list.map(x => `<div><h4>${x.c}</h4><ul>${x.items.map(([id, g]) => `<li><span>${esc(FOODS[id].n)}</span><b>${qty(id, g)}</b></li>`).join('')}</ul></div>`).join('')}</div>
@@ -262,7 +284,9 @@ import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar
       ${D.meals.map(m => `
         <details class="meal" open>
           <summary><span class="ml">${m.meal.l} · ${n0(m.mac[0])} kcal</span><b>${esc(m.name)}</b><span class="muted">P ${n0(m.mac[1])} g · H ${n0(m.mac[2])} g · G ${n0(m.mac[3])} g</span></summary>
-          <ul class="ing">${Object.entries(m.ing).map(([id, g]) => { const k = `${ui.day}:${m.meal.id}:${id}`, on = !ui.skip[k]; return `<li class="${on ? '' : 'off'}"><label class="eat"><input type="checkbox" data-eat="${k}"${on ? ' checked' : ''} aria-label="He comido ${esc(FOODS[id].n)}"><span>${esc(FOODS[id].n)}${useImp ? '' : id === 'whey' ? ' <em class="tag">cazo de proteína</em>' : d.prefs[id] === 1 ? '' : PANTRY.includes(id) ? ' <em class="tag">despensa</em>' : ' <em class="tag sug">sugerido</em>'}</span></label><span>${qty(id, g)}</span><span>${n0(FOODS[id].v[0] * g / 100)} kcal</span></li>`; }).join('')}</ul>
+          <ul class="ing">${Object.entries(m.ing).map(([id, g]) => { const k = `${ui.day}:${m.meal.id}:${id}`, on = !ui.skip[k]; return `<li class="${on ? '' : 'off'}"><label class="eat"><input type="checkbox" data-eat="${k}"${on ? ' checked' : ''} aria-label="He comido ${esc(FOODS[id].n)}"><span>${esc(FOODS[id].n)}${(m.added || []).some(x => x.f === id) ? ' <em class="tag add">añadido</em>' : ''}${useImp || (m.added || []).some(x => x.f === id) ? '' : id === 'whey' ? ' <em class="tag">cazo de proteína</em>' : d.prefs[id] === 1 ? '' : PANTRY.includes(id) ? ' <em class="tag">despensa</em>' : ' <em class="tag sug">sugerido</em>'}</span></label><span>${qty(id, g)}</span><span>${n0(FOODS[id].v[0] * g / 100)} kcal</span></li>`; }).join('')}</ul>
+          ${(m.added || []).length ? `<p class="small addl">Añadido por ti: ${m.added.map(x => `${esc(FOODS[x.f].n)} ${n0(x.g)} g${x.days === 'all' ? ' (todos los días)' : ''} <button class="x" data-exdel="${x.i}" aria-label="Quitar ${esc(FOODS[x.f].n)}">✕</button>`).join(' · ')}</p>` : ''}
+          ${ui.addTo === m.meal.id ? `<div class="addf"><input list="foodlist" id="axf" placeholder="Alimento: palomitas, pan, queso…" aria-label="Alimento a añadir"><label><input type="number" id="axg" min="1" step="5" value="100" aria-label="Gramos"> g</label><label class="chk"><input type="checkbox" id="axall"> Todos los días</label><div class="row"><button class="main" data-exadd="${m.meal.id}">Añadir</button><button data-addto="">Cancelar</button></div><p class="small" id="axmsg"></p></div>` : `<button class="addb" data-addto="${m.meal.id}">+ Añadir alimento a ${m.meal.l.toLowerCase()}</button>`}
           ${m.steps.length ? `<ol class="steps">${m.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
           ${(() => { const dd = d.diary[dateOf(ui.day)]?.[m.meal.id]; const done = dd && dd.length; return `<div class="row mlog"><button class="${done ? '' : 'main'}" data-logmeal="${m.meal.id}">${done ? '✓ En el diario · volver a apuntar' : 'Me lo he comido: apuntar en el diario'}</button><span class="muted small">Desmarca lo que no hayas comido.</span></div>`; })()}
         </details>`).join('')}
@@ -274,6 +298,7 @@ import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar
         </tbody></table>
         <p class="muted">Por comidas: ${D.meals.map(m => `${m.meal.l.toLowerCase()} ${n0(m.mac[0])}`).join(' · ')} kcal.</p>
       </section>
+      <datalist id="foodlist">${Object.values(FOODS).map(f => `<option value="${esc(f.n)}">`).join('')}</datalist>
       <p class="muted">Valores aproximados de tablas de composición de alimentos. Orientativo: no sustituye el consejo de un dietista-nutricionista.</p>`;
     drawCount();
   }
@@ -309,6 +334,16 @@ import { importFile, importText, defaultG, MEAL_L, MEAL_ORDER } from './importar
     }
     if (b.dataset.show) { ui.show = b.dataset.show; root.querySelectorAll('[data-show]').forEach(x => x.setAttribute('aria-pressed', x === b)); drawFoods(); return; }
     if (b.dataset.d) { ui.day = +b.dataset.d; ui.msg = ''; draw(); return; }
+    if (b.dataset.addto != null) { ui.addTo = b.dataset.addto || null; draw(); if (ui.addTo) document.getElementById('axf')?.focus(); return; }
+    if (b.dataset.exadd) {
+      const name = document.getElementById('axf').value.trim(), g = +document.getElementById('axg').value, all = document.getElementById('axall').checked;
+      const id = Object.keys(FOODS).find(k => norm(FOODS[k].n) === norm(name)) || (search(name, 1)[0] || [])[0];
+      if (!id || !(g > 0)) { document.getElementById('axmsg').textContent = 'Elige un alimento de la lista y los gramos.'; return; }
+      const meal = b.dataset.exadd, day = ui.day; ui.addTo = null;
+      S.set(d => { (d.extras ||= []).push({ f: id, g, meal, days: all ? 'all' : [day] }); });
+      return;
+    }
+    if (b.dataset.exdel != null) { const i = +b.dataset.exdel; S.set(d => { d.extras.splice(i, 1); }); return; }
     if (b.dataset.rday) { ui.rday = +b.dataset.rday; draw(); return; }
     if (b.dataset.idel) { const [m, k] = b.dataset.idel.split(':'); ui.imp.review.week[ui.rday][m].splice(+k, 1); draw(); return; }
     if (b.id === 'imptext') {

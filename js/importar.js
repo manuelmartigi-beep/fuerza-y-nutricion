@@ -23,7 +23,7 @@ lentejas=lentejas; garbanzos|hummus de garbanzos=garbanzos; alubias|judias blanc
 avena|copos de avena|porridge|gachas de avena=avena; pan integral|tostada integral|tostadas integrales|pan|tostada|tostadas|bocadillo=pan; pan blanco|barra de pan|baguette=panblanco; pan de centeno=pancenteno;
 biscote|pan tostado=biscotes; tortitas de arroz|tortita de arroz|tortitas=tortitas; cereales|copos de maiz=copos; muesli|granola=muesli;
 arroz integral=arrozint; arroz|risotto=arroz; pasta integral=pasta; pasta|macarrones|espaguetis|fideos|tallarines|lasana=pastacoc; cuscus=cuscus; quinoa=quinoa;
-patata|patatas|pure de patata=patata; boniato|batata=boniato; maiz=maiz; wrap|tortilla de trigo|fajita=wrap;
+patata|patatas|pure de patata=patata; boniato|batata=boniato; palomitas|palomitas de maiz|palomitas de microondas=palomitas; maiz=maiz; wrap|tortilla de trigo|fajita=wrap;
 brocoli=brocoli; coliflor=coliflor; espinaca|espinacas=espinacas; acelga|acelgas=acelgas; judias verdes|judia verde=judias; calabacin=calabacin; berenjena=berenjena;
 pimiento|pimientos=pimiento; tomate|tomates=tomate; cebolla=cebolla; zanahoria=zanahoria; lechuga|ensalada|ensalada verde|canonigos|brotes=lechuga; rucula=rucula; pepino=pepino;
 champinon|champinones|setas|seta=champinon; esparrago|esparragos=esparragos; alcachofa=alcachofa; calabaza|crema de calabaza=calabaza; guisante|guisantes=guisantes; puerro=puerro;
