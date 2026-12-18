@@ -16,7 +16,7 @@ function sample() {
   const md = n => { const d = new Date(now); d.setDate(d.getDate() - n); return iso(d); };
   return {
     sample: true,
-    profile: { sex: 'h', age: 40, height: 178, activity: 1.35, goal: 'perder', days: [0, 2, 4], level: 'principiante', tools: ['db', 'kb'], meals: 4, minutes: { 0: 45, 2: 45, 4: 45 } },
+    profile: { sex: 'h', age: 40, height: 178, activity: 1.35, goal: 'perder', days: [0, 2, 4], level: 'principiante', tools: ['db', 'kb', 'bench'], meals: 4, minutes: { 0: 45, 2: 45, 4: 45 } },
     favs: ['flexiones', 'swing-kettlebell'],
     weights,
     measures: [
@@ -62,6 +62,7 @@ if (!data.profile.level) data.profile.level = 'principiante';
   const p = data.profile;
   if (![1.2, 1.35, 1.5, 1.65].includes(p.activity)) p.activity = 1.35;
   p.tools ||= ['db', 'kb'];
+  if (!data.v6) { if (!p.tools.includes('bench')) p.tools.push('bench'); data.v6 = 1; }
   p.meals ||= 4;
   p.minutes ||= Object.fromEntries(p.days.map(d => [d, 45]));
   data.favs ||= [];
@@ -113,7 +114,7 @@ export const ACTIVITY = [
   { v: 1.65, l: 'Muy activa: trabajo físico, más de 12.000 pasos' },
 ];
 export const LEVELS = { principiante: 'Principiante (menos de 1 año)', intermedio: 'Intermedio (1–3 años)', avanzado: 'Avanzado (más de 3 años)' };
-export const TOOLS = { db: 'Mancuernas', kb: 'Kettlebell' };
+export const TOOLS = { db: 'Mancuernas', kb: 'Kettlebell', bench: 'Banco inclinable' };
 export const minutesOf = d => (data.profile.minutes || {})[d] || 45;
 
 // Mifflin-St Jeor × actividad diaria + gasto del entreno (≈0,075 kcal por kg y minuto de fuerza), según el objetivo.

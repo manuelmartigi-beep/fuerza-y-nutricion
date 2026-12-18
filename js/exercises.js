@@ -1,3 +1,6 @@
+// ¿Se puede hacer con este material? needs = material imprescindible (p. ej. banco).
+export const available = (e, tools) => (!e.needs || e.needs.every(t => tools.includes(t))) && (e.tools.includes('bw') || e.tools.some(t => tools.includes(t)));
+
 // Biblioteca de ejercicios. Cada ejercicio define fotogramas clave (pose), fases con
 // su nivel de esfuerzo, los músculos que trabaja (p = principal, s = secundario) y la técnica.
 // Campos de la pose (grados): torso, thighP/thighA, shinP/shinA, uaP/uaA, faP/faA.
@@ -50,6 +53,18 @@ const triTop = { ...triLow, faP: 176 };
 
 const calfLow = { ...stand, torso: 1, thighA: 6, shinA: 4, footP: 90, uaP: 4, uaA: 6, faP: 4, faA: 4 };
 const calfTop = { ...calfLow, footP: 48 };
+
+// Tumbado boca arriba (banco o suelo): manos con IK relativa al hombro.
+const lie = (torso, extra) => ({ torso, thighP: 90, thighA: 14, shinP: 0, shinA: 8, footP: 90, headUp: 0, uaP: 0, uaA: 0, faP: 0, faA: 0, ik: 1, ikRel: 1, ...extra });
+const benchTop = lie(-90, { hx: .03, hy: .53, hz: 0, poleX: 1, poleY: -.3, poleZ: 0 });
+const benchLow = lie(-90, { hx: .1, hy: .1, hz: .02, poleX: 1, poleY: -.5, poleZ: 0 });
+const inclTop = lie(-52, { hx: .03, hy: .5, hz: .14, poleX: 1, poleY: -.3, poleZ: 0 });
+const inclLow = lie(-52, { hx: .1, hy: .12, hz: .06, poleX: 1, poleY: -.6, poleZ: 0 });
+const flyTop = lie(-90, { hx: -.06, hy: .52, hz: 0, poleX: 1, poleY: -1, poleZ: 0 });
+const flyLow = lie(-90, { hx: .42, hy: .06, hz: 0, poleX: 0, poleY: -1, poleZ: 0 });
+const floorBase = { thighP: 140, shinP: 25, footP: 90 };
+const floorTop = lie(-90, { ...floorBase, hx: .03, hy: .53, hz: 0, poleX: 1, poleY: -.3, poleZ: 0 });
+const floorLow = lie(-90, { ...floorBase, hx: .14, hy: .14, hz: .02, poleX: 1, poleY: -1.2, poleZ: 0 });
 
 export const EXERCISES = [
   {
@@ -393,5 +408,85 @@ export const EXERCISES = [
     dose: { sets: '3 series', reps: '15–20 repeticiones', rest: '45 s de descanso', tempo: 'Tempo 1-1-2' },
     steps: ['De pie, con la punta de los pies en un escalón si puedes, y apoyado en la pared.', 'Sube los talones todo lo que puedas.', 'Baja despacio hasta notar estiramiento en el gemelo.'],
     mistakes: ['Rebotar abajo.', 'Doblar las rodillas.', 'Hacer el recorrido a medias.'],
+  },
+  {
+    id: 'press-banca',
+    name: 'Press de banca con mancuernas',
+    equipLabel: 'Mancuernas y banco',
+    level: 'Principiante',
+    equip: 'db', bench: 'flat', elev: 22, lift: 80, cz: -.5,
+    tools: ['db'], needs: ['bench'], pattern: 'empuje-h', kind: 'compuesto', sets: 3, reps: '8–12',
+    duration: 3.2,
+    keys: [{ t: 0, p: benchTop }, { t: .45, p: benchLow }, { t: .52, p: benchLow }, { t: .92, p: benchTop }, { t: 1, p: benchTop }],
+    phases: [
+      { to: .45, label: 'Baja controlado hasta el pecho · inspira', effort: .45 },
+      { to: .52, label: 'Abajo · codos a 45°', effort: .7 },
+      { to: .92, label: 'Empuja hacia arriba · espira', effort: 1 },
+      { to: 1, label: 'Arriba sin chocar las pesas', effort: .3 },
+    ],
+    work: { pectorales: 'p', triceps: 's', deltoides: 's' },
+    dose: { sets: '3–4 series', reps: '8–12 repeticiones', rest: '90 s de descanso', tempo: 'Tempo 3-1-1' },
+    steps: ['Túmbate en el banco plano con los pies apoyados en el suelo y una mancuerna en cada mano a la altura del pecho.', 'Junta un poco las escápulas y apóyalas en el banco.', 'Empuja las mancuernas hacia arriba hasta estirar los brazos, sin chocarlas.', 'Baja despacio con los codos a unos 45° del cuerpo hasta notar estiramiento en el pecho.'],
+    mistakes: ['Abrir los codos a 90° (carga el hombro).', 'Despegar la cadera del banco.', 'Rebotar abajo.', 'Bajar las pesas sin control.'],
+  },
+  {
+    id: 'press-inclinado',
+    name: 'Press inclinado con mancuernas',
+    equipLabel: 'Mancuernas y banco inclinable',
+    level: 'Principiante',
+    equip: 'db', bench: 'incline', elev: 12, lift: 40, cz: -.4,
+    tools: ['db'], needs: ['bench'], pattern: 'empuje-h', kind: 'compuesto', sets: 3, reps: '8–12',
+    duration: 3.2,
+    keys: [{ t: 0, p: inclTop }, { t: .45, p: inclLow }, { t: .52, p: inclLow }, { t: .92, p: inclTop }, { t: 1, p: inclTop }],
+    phases: [
+      { to: .45, label: 'Baja hasta la parte alta del pecho · inspira', effort: .45 },
+      { to: .52, label: 'Abajo · escápulas juntas', effort: .7 },
+      { to: .92, label: 'Empuja hacia arriba · espira', effort: 1 },
+      { to: 1, label: 'Arriba', effort: .3 },
+    ],
+    work: { pectorales: 'p', deltoides: 's', triceps: 's' },
+    dose: { sets: '3 series', reps: '8–12 repeticiones', rest: '90 s de descanso', tempo: 'Tempo 3-1-1' },
+    steps: ['Inclina el respaldo a 30–45°.', 'Siéntate con la espalda apoyada y las mancuernas a la altura de la parte alta del pecho.', 'Empuja hacia arriba y un poco hacia dentro hasta estirar los brazos.', 'Baja despacio controlando el peso.'],
+    mistakes: ['Inclinar demasiado el banco (pasa a ser press de hombro).', 'Arquear mucho la zona lumbar.', 'Bajar a medias.'],
+  },
+  {
+    id: 'aperturas',
+    name: 'Aperturas con mancuernas',
+    equipLabel: 'Mancuernas y banco',
+    level: 'Principiante',
+    equip: 'dbn', bench: 'flat', elev: 22, lift: 80, cz: -.5,
+    tools: ['db'], needs: ['bench'], pattern: 'pecho', kind: 'aislamiento', sets: 3, reps: '12–15',
+    duration: 3.4,
+    keys: [{ t: 0, p: flyTop }, { t: .45, p: flyLow }, { t: .52, p: flyLow }, { t: .92, p: flyTop }, { t: 1, p: flyTop }],
+    phases: [
+      { to: .45, label: 'Abre los brazos en arco · inspira', effort: .45 },
+      { to: .52, label: 'Estira el pecho sin pasar del hombro', effort: .7 },
+      { to: .92, label: 'Cierra como abrazando un árbol · espira', effort: 1 },
+      { to: 1, label: 'Arriba', effort: .3 },
+    ],
+    work: { pectorales: 'p', deltoides: 's' },
+    dose: { sets: '2–3 series', reps: '12–15 repeticiones', rest: '60 s de descanso', tempo: 'Tempo 3-1-1' },
+    steps: ['Túmbate en el banco con las mancuernas arriba, palmas enfrentadas y codos un poco doblados.', 'Abre los brazos en arco hasta que las manos queden a la altura del pecho.', 'Vuelve a cerrarlos por el mismo camino, sin cambiar el ángulo del codo.'],
+    mistakes: ['Estirar del todo los codos.', 'Bajar por debajo del banco.', 'Usar demasiado peso y convertirlo en un press.'],
+  },
+  {
+    id: 'press-suelo',
+    name: 'Press de suelo con mancuernas',
+    equipLabel: 'Mancuernas (sin banco)',
+    level: 'Principiante',
+    equip: 'db', elev: 22, lift: 110, cz: -.45,
+    tools: ['db', 'kb'], pattern: 'empuje-h', kind: 'compuesto', sets: 3, reps: '10–12',
+    duration: 3,
+    keys: [{ t: 0, p: floorTop }, { t: .45, p: floorLow }, { t: .52, p: floorLow }, { t: .92, p: floorTop }, { t: 1, p: floorTop }],
+    phases: [
+      { to: .45, label: 'Baja hasta apoyar los codos · inspira', effort: .45 },
+      { to: .52, label: 'Codos en el suelo, sin rebotar', effort: .6 },
+      { to: .92, label: 'Empuja hacia arriba · espira', effort: 1 },
+      { to: 1, label: 'Arriba', effort: .3 },
+    ],
+    work: { pectorales: 'p', triceps: 'p', deltoides: 's' },
+    dose: { sets: '3 series', reps: '10–12 repeticiones', rest: '90 s de descanso', tempo: 'Tempo 2-1-1' },
+    steps: ['Túmbate boca arriba en el suelo con las rodillas dobladas y los pies apoyados.', 'Mancuernas sobre el pecho con los brazos estirados.', 'Baja hasta que la parte de atrás de los brazos toque el suelo.', 'Empuja de nuevo hacia arriba.'],
+    mistakes: ['Dejar caer los codos de golpe.', 'Abrir los codos a 90°.', 'Arquear la espalda.'],
   },
 ];

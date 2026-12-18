@@ -8,7 +8,7 @@
   --head: 'Space Grotesk', system-ui, sans-serif; --body: 'Inter', system-ui, sans-serif;
   --hd: var(--fg); --hd2: var(--muted); --cb: transparent; --sel: var(--ctl-on); --sel-fg: var(--ctl-on-fg);
   --nav-on: var(--acc); --main: var(--acc); --main-fg: #fff; --ok-fg: #fff;
-  --m1: #E5322B; --m2: #F59A23; --fig: #FFFFFF; --fig2: #C9D1DA; --fig-edge: #7D8996; --mus0: #E6EBF0; --kb: #2B323B; --kb-hi: #5A6372;
+  --m1: #E5322B; --m2: #F59A23; --fig: #FFFFFF; --fig2: #C9D1DA; --fig-edge: #7D8996; --mus0: #E6EBF0; --kb: #2B323B; --kb-hi: #5A6372; --bench: #3A4652; --floor: #E3E8EE;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -18,7 +18,7 @@
     --acc: #F0883E; --acc-soft: #3B2614; --good: #7FD99A; --bad: #FF6B5E; --warn: #FFB85C; --on-c: #1A1200;
     --yl-bg: #3A3000; --yl-fg: #FFD84D; --yl-line: #F5C400;
     --hd: #F5C400; --hd2: #F5C400; --cb: #F5C400; --sel: #F5C400; --sel-fg: #2B2000; --nav-on: #F5C400; --main: #F5C400; --main-fg: #2B2000; --ok-fg: #0F1419;
-    --fig: #4A5866; --fig2: #303B47; --fig-edge: #8C99A6; --mus0: #5A6875; --kb: #9AA6B2; --kb-hi: #C9D1DA;
+    --fig: #4A5866; --fig2: #303B47; --fig-edge: #8C99A6; --mus0: #5A6875; --kb: #9AA6B2; --kb-hi: #C9D1DA; --bench: #222B34; --floor: #26303A;
     color-scheme: dark;
   }
 }
@@ -28,7 +28,7 @@
   --acc: #F0883E; --acc-soft: #3B2614; --good: #7FD99A; --bad: #FF6B5E; --warn: #FFB85C; --on-c: #1A1200;
   --yl-bg: #3A3000; --yl-fg: #FFD84D; --yl-line: #F5C400;
   --hd: #F5C400; --hd2: #F5C400; --cb: #F5C400; --sel: #F5C400; --sel-fg: #2B2000; --nav-on: #F5C400; --main: #F5C400; --main-fg: #2B2000; --ok-fg: #0F1419;
-  --fig: #4A5866; --fig2: #303B47; --fig-edge: #8C99A6; --mus0: #5A6875; --kb: #9AA6B2; --kb-hi: #C9D1DA;
+  --fig: #4A5866; --fig2: #303B47; --fig-edge: #8C99A6; --mus0: #5A6875; --kb: #9AA6B2; --kb-hi: #C9D1DA; --bench: #222B34; --floor: #26303A;
   color-scheme: dark;
 }
 * { box-sizing: border-box; min-width: 0 }
@@ -128,6 +128,9 @@ nav svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-wi
 #fig .m0 { fill: var(--mus0) }
 #fig .m1 { fill: var(--m1) }
 #fig .m2 { fill: var(--m2) }
+#fig .bn { fill: var(--bench); stroke: var(--fig-edge); stroke-width: 2; stroke-linejoin: round }
+#fig .bl { stroke: var(--fig-edge); stroke-linecap: round }
+#fig .fl { fill: var(--floor) }
 #fig .k { fill: var(--kb); stroke: var(--fig-edge); stroke-width: 2 }
 #fig .kl { fill: var(--kb-hi) }
 #fig .kh { fill: none; stroke: var(--kb) }
@@ -177,8 +180,12 @@ details.meal .ml { font: 500 12px var(--head); text-transform: uppercase; letter
 details[open].meal summary { margin-bottom: 8px }
 .ing { list-style: none; padding: 0; margin: 0; font-size: 14px }
 .ing li { display: grid; grid-template-columns: minmax(0, 1fr) auto 70px; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line) }
-.ing li span:not(:first-child) { text-align: end; font-variant-numeric: tabular-nums }
-.ing li span:last-child { color: var(--muted) }
+.ing li > span { text-align: end; font-variant-numeric: tabular-nums }
+.ing li > span:last-child { color: var(--muted) }
+.ing .eat { flex-direction: row; align-items: center; gap: 10px; font-size: 14px; color: var(--fg); cursor: pointer }
+.ing .eat input { width: 20px; height: 20px; flex: none; accent-color: var(--main) }
+.ing li.off > span, .ing li.off .eat span { opacity: .45; text-decoration: line-through }
+.mlog { margin-top: 10px; align-items: center }
 .steps { margin: 8px 0 0; padding-left: 20px; font-size: 14px; color: var(--muted) }
 .shop { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px }
 .shopc { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 8px }

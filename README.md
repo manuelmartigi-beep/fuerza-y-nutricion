@@ -6,10 +6,10 @@ App web instalable (PWA), en español, para entrenar en casa con mancuernas, ket
 
 Demo funcional (pendiente de aprobación para la versión completa), con la misma interfaz que Taller de Guitarra: columna única, tarjetas y barra inferior.
 
-- **Ejercicios:** 14 ejercicios (marca tus favoritos con ★) con una figura articulada en SVG que se puede girar; músculos principales en rojo y secundarios en naranja durante el esfuerzo. Filtros por material y músculo.
+- **Ejercicios:** 18 ejercicios, incluidos press de banca, press inclinado y aperturas con banco inclinable (marca tus favoritos con ★) con una figura articulada en SVG que se puede girar; músculos principales en rojo y secundarios en naranja durante el esfuerzo. Filtros por material y músculo.
 - **Rutina:** rutina semanal con análisis automático (patrones básicos, empuje/tirón, volumen por músculo, frecuencia, descanso, duración, orden y nivel) y propuestas de arreglo (`js/analisis.js`). Tiempo disponible por día con ajuste automático de series y «Crear rutina automática» según días, tiempo, material, nivel y favoritos (`js/plan.js`).
 - **Diario:** apunta lo que comes en cada comida; la app calcula calorías, macros, fibra y fruta y verdura y valora el día y la semana frente a tu objetivo (`js/nutri.js`).
-- **Menú:** 141 alimentos con buscador; marcas los que te gustan y el menú semanal se monta solo con ellos, con cantidades ajustadas a tus calorías y proteína, totales de cada día frente al objetivo, recetas y lista de la compra.
+- **Menú:** 141 alimentos con buscador; marcas los que te gustan y el menú semanal se monta solo con ellos, con cantidades ajustadas a tus calorías y proteína, totales de cada día frente al objetivo, cazo de proteína los días cortos, botón «Me lo he comido» por comida (desmarcando lo que no) que lo pasa al diario, recetas y lista de la compra.
 - **Progreso:** perfil (objetivo: perder grasa, perder grasa y ganar músculo a la vez, mantener o ganar; días exactos de entreno; actividad; nivel; material; 3, 4 o 5 comidas al día), peso con tendencia, IMC, % de grasa estimado, perímetros y calorías objetivo (Mifflin-St Jeor).
 
 ## Cómo probarla

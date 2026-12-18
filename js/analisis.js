@@ -1,7 +1,7 @@
 // Analiza una rutina semanal y dice si está equilibrada, con propuestas para arreglarla.
 // Criterios generales de programación de fuerza (volumen semanal por músculo, frecuencia 2×,
 // equilibrio empuje/tirón, patrones básicos de movimiento, recuperación, duración y orden).
-import { EXERCISES } from './exercises.js';
+import { EXERCISES, available } from './exercises.js';
 import { MUSCLES } from './figure.js';
 
 export const BY_ID = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
@@ -55,7 +55,7 @@ export function analyze(routine, days, level, opt = {}) {
   const have = new Set(items.map(x => x.e.pattern));
   const missing = Object.keys(PATTERNS).filter(p => !have.has(p));
   for (const p of missing) {
-    const own = EXERCISES.filter(e => !opt.tools || e.tools.includes('bw') || e.tools.some(t => opt.tools.includes(t)));
+    const own = EXERCISES.filter(e => !opt.tools || available(e, opt.tools));
     const sug = own.find(e => e.pattern === p && (level !== 'principiante' || e.level === 'Principiante')) || own.find(e => e.pattern === p);
     const isPush = PUSH.includes(p), otherPush = isPush && PUSH.some(x => x !== p && have.has(x));
     add(p === 'core' || otherPush ? 'warn' : 'bad', `Falta: ${PATTERNS[p]}`,
@@ -137,7 +137,7 @@ export function fit(id, day, routine, days, level, tools) {
   const e = BY_ID[id], list = routine[day] || [];
   if (list.some(it => it.id === id)) return { s: 'warn', t: 'Ya está este día' };
   if (level === 'principiante' && e.level === 'Intermedio') return { s: 'info', t: 'Requiere técnica' };
-  if (tools && !e.tools.includes('bw') && !e.tools.some(t => tools.includes(t))) return { s: 'info', t: 'No tienes el material' };
+  if (tools && !available(e, tools)) return { s: 'info', t: 'No tienes el material' };
   const pats = new Set(days.flatMap(d => (routine[d] || []).map(it => BY_ID[it.id]?.pattern)));
   if (!pats.has(e.pattern) && PATTERNS[e.pattern]) return { s: 'ok', t: 'Completa tu rutina' };
   if (list.some(it => BY_ID[it.id]?.pattern === e.pattern)) return { s: 'warn', t: 'Repite movimiento del día' };

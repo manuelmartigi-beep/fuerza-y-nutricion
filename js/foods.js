@@ -195,7 +195,7 @@ export function macros(ing) {
 
 export function qty(id, g) {
   const f = F[id];
-  if (f.u && f.un) { const n = g / f.u; return `${Number.isInteger(n) ? n : n.toLocaleString('es-ES', { maximumFractionDigits: 1 })} ${f.un} (${Math.round(g)} g)`; }
+  if (f.u && f.un) { const n = g / f.u; const un = n === 1 ? f.un.replace(/es$/, '').replace(/s$/, '') : f.un; return `${Number.isInteger(n) ? n : n.toLocaleString('es-ES', { maximumFractionDigits: 1 })} ${un} (${Math.round(g)} g)`; }
   const unit = f.liq ? 'ml' : 'g';
   return g >= 1000 ? (g / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + (f.liq ? ' l' : ' kg') : Math.round(g) + ' ' + unit;
 }

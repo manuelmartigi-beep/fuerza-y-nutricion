@@ -20,14 +20,14 @@ import { DAY_NAMES, fit } from './analisis.js';
 
   const svg = $('fig');
 
-  const TOOLS = [{ v: '', l: 'Todos' }, { v: 'bw', l: 'Peso corporal' }, { v: 'db', l: 'Mancuernas' }, { v: 'kb', l: 'Kettlebell' }];
+  const TOOLS = [{ v: '', l: 'Todos' }, { v: 'bw', l: 'Peso corporal' }, { v: 'db', l: 'Mancuernas' }, { v: 'kb', l: 'Kettlebell' }, { v: 'bench', l: 'Banco' }];
   st.tool = ''; st.muscle = '';
   function drawFilters() {
     const used = [...new Set(EXERCISES.flatMap(e => Object.keys(e.work)))];
     $('filters').innerHTML = `${TOOLS.map(t => `<button class="seg" data-tool="${t.v}" aria-pressed="${st.tool === t.v}">${t.l}</button>`).join('')}
       <select id="fmuscle" aria-label="Músculo"><option value="">Todos los músculos</option>${used.map(m => `<option value="${m}"${st.muscle === m ? ' selected' : ''}>${esc(MUSCLES[m].name)}</option>`).join('')}</select>`;
   }
-  const visibleEx = () => EXERCISES.map((e, i) => [e, i]).filter(([e]) => (!st.tool || e.tools.includes(st.tool)) && (!st.muscle || e.work[st.muscle]));
+  const visibleEx = () => EXERCISES.map((e, i) => [e, i]).filter(([e]) => (!st.tool || e.tools.includes(st.tool) || (e.needs || []).includes(st.tool)) && (!st.muscle || e.work[st.muscle]));
   function drawTabs() {
     const list = visibleEx();
     $('tabs').innerHTML = list.length ? list.map(([e, i]) =>
@@ -146,8 +146,8 @@ import { DAY_NAMES, fit } from './analisis.js';
   const HELP = {
     ejercicios: ['Ejercicios', ['Elige un ejercicio arriba o fíltralos por material y músculo.', 'La figura repite el movimiento: los músculos principales se encienden en rojo y los secundarios en naranja durante el esfuerzo.', 'Pausa, cambia la velocidad o gira la figura (botones o arrastrando).', 'Toca un músculo para resaltarlo solo a él.', 'Con los botones de los días lo añades a tu rutina.', 'Marca con ★ tus favoritos: la rutina automática los incluye siempre.']],
     rutina: ['Rutina', ['«Crear rutina automática» monta la semana con tus días, el tiempo de cada día, tu material, tu nivel y tus favoritos. «Deshacer» recupera la anterior.', 'En cada día eliges los minutos que tienes; «Ajustar» quita o añade series para que quepa.', 'Cada tarjeta es un día de entreno (los días se eligen en Progreso).', 'Añade ejercicios, cambia series y repeticiones y ordénalos.', 'Arriba ves la nota de la rutina y qué conviene cambiar: movimientos básicos, empuje y tirón, volumen por músculo, frecuencia, descanso, duración y orden.', 'Cuando falta algo, un botón lo añade por ti.']],
-    diario: ['Diario', ['Apunta lo que comes en cada comida con el buscador de alimentos y ajusta los gramos.', 'Verás calorías, proteínas, hidratos, grasas, fibra y fruta y verdura frente a tu objetivo, con una nota del día.', 'Abajo, la media de los últimos 7 días y el efecto previsto en tu peso.', 'Desde Menú puedes apuntar un día entero del menú generado.']],
-    menu: ['Menú', ['Pulsa «Elegir alimentos» y marca los que te gustan y los que no (hay buscador y categorías).', 'Con «Usar solo los alimentos que me gustan», el menú solo usa esos (más aceite, cebolla y tomate).', 'Si falta algún tipo de alimento para una comida, te lo dice.', 'Las cantidades se ajustan a tus calorías y proteína. Incluye recetas y lista de la compra.']],
+    diario: ['Diario', ['Lo más rápido: en Menú, pulsa «Me lo he comido» en cada comida. Aquí también puedes añadir alimentos con el buscador y ajustar los gramos.', 'Verás calorías, proteínas, hidratos, grasas, fibra y fruta y verdura frente a tu objetivo, con una nota del día.', 'Abajo, la media de los últimos 7 días y el efecto previsto en tu peso.', 'Desde Menú puedes apuntar un día entero del menú generado.']],
+    menu: ['Menú', ['Pulsa «Elegir alimentos» y marca los que te gustan y los que no (hay buscador y categorías).', 'Con «Usar solo los alimentos que me gustan», el menú solo usa esos (más aceite, cebolla y tomate).', 'Si falta algún tipo de alimento para una comida, te lo dice.', 'Las cantidades se ajustan a tus calorías y proteína; si un día se queda corto de proteína, añade un cazo de proteína en polvo en la merienda.', 'En cada comida desmarca lo que no hayas comido y pulsa «Me lo he comido» para apuntarlo en el diario.', 'Incluye recetas y lista de la compra.']],
     progreso: ['Progreso', ['Rellena tu perfil: objetivo (también perder grasa y ganar músculo a la vez), días exactos de entreno, actividad, nivel, material y comidas al día.', 'Apunta tu peso y tus medidas: verás IMC, grasa estimada y la tendencia.', 'Las calorías y macros objetivo salen de aquí y las usan el Menú y el Diario.', 'Los datos se guardan solo en este dispositivo.']],
   };
   function openHelp() {
@@ -180,7 +180,7 @@ import { DAY_NAMES, fit } from './analisis.js';
     $('prog').style.width = (u * 100).toFixed(1) + '%';
 
     if (!st.drag) st.theta += (st.target - st.theta) * Math.min(1, dt * 7);
-    render(svg, solve(poseAt(e.keys, u)), { theta: st.theta, work: e.work, effort: st.effort, focus: st.hover || st.focus, equip: e.equip, cz: e.cz });
+    render(svg, solve(poseAt(e.keys, u)), { theta: st.theta, work: e.work, effort: st.effort, focus: st.hover || st.focus, equip: e.equip, cz: e.cz, elev: e.elev, lift: e.lift, bench: e.bench });
     requestAnimationFrame(frame);
   }
 

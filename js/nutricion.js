@@ -9,7 +9,7 @@ import { dayTargets } from './nutri.js';
   const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const n0 = v => Math.round(v).toLocaleString('es-ES');
-  const ui = { day: (new Date().getDay() + 6) % 7, list: false, q: '', cat: -1, show: 'all', foods: false, msg: '' };
+  const ui = { skip: {}, day: (new Date().getDay() + 6) % 7, list: false, q: '', cat: -1, show: 'all', foods: false, msg: '' };
 
   function rng(seed) { let a = seed * 2654435761 >>> 0; return () => { a = a + 0x6D2B79F5 >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const cl = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -105,7 +105,25 @@ import { dayTargets } from './nutri.js';
         } else out = compose(meal, T, ok, usedF, r, warn);
         return { meal, ...out, mac: macros(out.ing) };
       });
-      const tot = [0, 0, 0, 0, 0]; meals.forEach(m => m.mac.forEach((v, k) => tot[k] += v));
+      let tot = [0, 0, 0, 0, 0]; meals.forEach(m => m.mac.forEach((v, k) => tot[k] += v));
+      // Día corto de proteína: cazo de proteína en polvo en la merienda (o en el desayuno)
+      const gap = T.prot - tot[1];
+      if (gap > 12 && d.prefs.whey !== -1) {
+        const n = Math.min(2, Math.max(1, Math.round(gap / 23))), host = meals.find(m => m.meal.id === 'mer') || meals.find(m => m.meal.id === 'alm') || meals[0];
+        host.ing = { ...host.ing, whey: 30 * n };
+        host.steps = [...host.steps, `${n === 1 ? 'Un cazo' : 'Dos cazos'} de proteína en polvo con agua o leche para llegar a tu proteína del día.`];
+        host.scoop = n;
+        // compensar sus calorías quitando hidrato en comida y cena
+        let extra = FOODS.whey.v[0] * .3 * n;
+        for (const m of meals.filter(m => m.meal.id === 'com' || m.meal.id === 'cen')) {
+          const id = Object.keys(m.ing).filter(i => has(i, 'c') || has(i, 'cb')).sort((a, b) => FOODS[b].v[2] * m.ing[b] - FOODS[a].v[2] * m.ing[a])[0];
+          if (!id) continue;
+          const kc = FOODS[id].v[0] / 100, cut = Math.min(extra / 2, m.ing[id] * .4 * kc);
+          m.ing = { ...m.ing, [id]: roundG(id, m.ing[id] - cut / kc) };
+        }
+        for (const m of meals) m.mac = macros(m.ing);
+        tot = [0, 0, 0, 0, 0]; meals.forEach(m => m.mac.forEach((v, k) => tot[k] += v));
+      }
       days.push({ T, meals, tot });
     }
     return { days, warn: [...warn] };
@@ -132,6 +150,10 @@ import { dayTargets } from './nutri.js';
 
   const drawFoods = () => { const el = document.getElementById('flist'); if (el) el.innerHTML = foodRows(); };
   const drawCount = () => { const d = S.get(), el = document.getElementById('fcount'); if (el) el.textContent = `${Object.values(d.prefs).filter(v => v === 1).length} te gustan · ${Object.values(d.prefs).filter(v => v === -1).length} no`; };
+
+  // Fecha de esta semana que corresponde a un día del menú (0 = lunes)
+  function dateOf(day) { const now = new Date(), wd = (now.getDay() + 6) % 7, x = new Date(now); x.setDate(now.getDate() + (day - wd)); return S.iso(x); }
+  const eaten = m => Object.entries(m.ing).filter(([f]) => !ui.skip[`${ui.day}:${m.meal.id}:${f}`]).map(([f, g]) => ({ f, g }));
 
   function draw() {
     const d = S.get(), G = generate();
@@ -177,8 +199,9 @@ import { dayTargets } from './nutri.js';
       ${D.meals.map(m => `
         <details class="meal" open>
           <summary><span class="ml">${m.meal.l} · ${n0(m.mac[0])} kcal</span><b>${esc(m.name)}</b><span class="muted">P ${n0(m.mac[1])} g · H ${n0(m.mac[2])} g · G ${n0(m.mac[3])} g</span></summary>
-          <ul class="ing">${Object.entries(m.ing).map(([id, g]) => `<li><span>${esc(FOODS[id].n)}${d.prefs[id] === 1 ? '' : PANTRY.includes(id) ? ' <em class="tag">despensa</em>' : ' <em class="tag sug">sugerido</em>'}</span><span>${qty(id, g)}</span><span>${n0(FOODS[id].v[0] * g / 100)} kcal</span></li>`).join('')}</ul>
+          <ul class="ing">${Object.entries(m.ing).map(([id, g]) => { const k = `${ui.day}:${m.meal.id}:${id}`, on = !ui.skip[k]; return `<li class="${on ? '' : 'off'}"><label class="eat"><input type="checkbox" data-eat="${k}"${on ? ' checked' : ''} aria-label="He comido ${esc(FOODS[id].n)}"><span>${esc(FOODS[id].n)}${id === 'whey' ? ' <em class="tag">cazo de proteína</em>' : d.prefs[id] === 1 ? '' : PANTRY.includes(id) ? ' <em class="tag">despensa</em>' : ' <em class="tag sug">sugerido</em>'}</span></label><span>${qty(id, g)}</span><span>${n0(FOODS[id].v[0] * g / 100)} kcal</span></li>`; }).join('')}</ul>
           <ol class="steps">${m.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+          ${(() => { const dd = d.diary[dateOf(ui.day)]?.[m.meal.id]; const done = dd && dd.length; return `<div class="row mlog"><button class="${done ? '' : 'main'}" data-logmeal="${m.meal.id}">${done ? '✓ En el diario · volver a apuntar' : 'Me lo he comido: apuntar en el diario'}</button><span class="muted small">Desmarca lo que no hayas comido.</span></div>`; })()}
         </details>`).join('')}
       <section class="card total">
         <h2>Total del ${DAYS[ui.day].toLowerCase()}</h2>
@@ -196,6 +219,8 @@ import { dayTargets } from './nutri.js';
   root.addEventListener('change', ev => {
     if (ev.target.id === 'fcat') { ui.cat = +ev.target.value; drawFoods(); }
     if (ev.target.id === 'only') S.set(d => { d.onlyLiked = ev.target.checked; });
+    const k = ev.target.dataset.eat;
+    if (k) { if (ev.target.checked) delete ui.skip[k]; else ui.skip[k] = 1; ev.target.closest('li').classList.toggle('off', !ev.target.checked); }
   });
   let pending = false;
   root.addEventListener('click', async ev => {
@@ -218,10 +243,13 @@ import { dayTargets } from './nutri.js';
       return;
     }
     if (b.id === 'todiary') {
-      const now = new Date(), wd = (now.getDay() + 6) % 7, x = new Date(now); x.setDate(now.getDate() + (ui.day - wd));
-      const date = S.iso(x), D = root._days[ui.day];
-      ui.msg = `Apuntado en el diario del ${x.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}.`;
-      S.set(d => { d.diary[date] = Object.fromEntries(D.meals.map(m => [m.meal.id, Object.entries(m.ing).map(([f, g]) => ({ f, g }))])); });
+      const date = dateOf(ui.day), D = root._days[ui.day];
+      ui.msg = `Apuntado en el diario del ${new Date(date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}.`;
+      S.set(d => { d.diary[date] = Object.fromEntries(D.meals.map(m => [m.meal.id, eaten(m)])); });
+    }
+    if (b.dataset.logmeal) {
+      const date = dateOf(ui.day), m = root._days[ui.day].meals.find(x => x.meal.id === b.dataset.logmeal);
+      S.set(d => { (d.diary[date] ||= {})[m.meal.id] = eaten(m); });
     }
   });
 

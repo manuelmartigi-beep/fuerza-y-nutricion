@@ -88,7 +88,7 @@ export function solve(q) {
   if (q.ik) {
     for (const s of [1, -1]) {
       const k = s > 0 ? 'L' : 'R';
-      const sh = J['sh' + k], T = [s * q.hx, q.hy, q.hz];
+      const sh = J['sh' + k], T = q.ikRel ? add(sh, [s * q.hx, q.hy, q.hz]) : [s * q.hx, q.hy, q.hz];
       const v = sub(T, sh), dl = clamp(len(v), .05, DIM.ua + DIM.fa - .001), u = unit(v);
       const x = (DIM.ua ** 2 - DIM.fa ** 2 + dl ** 2) / (2 * dl), h = Math.sqrt(Math.max(0, DIM.ua ** 2 - x * x));
       const pole = [s * (q.poleX ?? .5), q.poleY ?? .6, q.poleZ ?? -.5];
@@ -121,9 +121,11 @@ const f = n => n.toFixed(1);
 // opt: { theta (grados), work: {id: 'p'|'s'}, effort 0..1, focus, equip: 'kb-goblet'|'kb-swing'|'db' }
 export function render(svg, J, opt) {
   const th = opt.theta * R, ct = Math.cos(th), st = Math.sin(th);
-  const cam = [-st, 0, ct];
-  const cz = opt.cz || 0;
-  const pr = p => [CX + (p[0] * ct + (p[2] - cz) * st) * SC, GY - p[1] * SC];
+  // elev: la cámara mira algo desde arriba (ejercicios tumbados)
+  const el = (opt.elev || 0) * R, ce = Math.cos(el), se = Math.sin(el);
+  const cam = [-st * ce, se, ct * ce], RT = [ct, 0, st], UP = [st * se, ce, -ct * se];
+  const cz = opt.cz || 0, cy = opt.cy || 0;
+  const pr = p => { const q = [p[0], p[1] - cy, p[2] - cz]; return [CX + dot(q, RT) * SC, GY - cy * SC - dot(q, UP) * SC - (opt.lift || 0)]; };
   const dp = p => dot(p, cam);
   const mid = (a, b) => mul(add(a, b), .5);
   const items = [];
@@ -231,6 +233,21 @@ export function render(svg, J, opt) {
     }
   });
 
+  // --- banco (plano o inclinado): respaldo bajo la espalda y asiento bajo la cadera
+  if (opt.bench) {
+    const X = [1, 0, 0], back = mul(J.fwd, -.13), w = .15, th = .06;
+    const box = (a, b) => { // a, b: centros de los extremos de la superficie
+      const n = [0, -th, 0], pts = [];
+      for (const p of [a, b]) for (const sx of [-1, 1]) { const c = add(p, mul(X, sx * w)); pts.push(pr(c), pr(add(c, n))); }
+      return `<polygon class="bn" points="${hull(pts).map(p => f(p[0]) + ',' + f(p[1])).join(' ')}"/>`;
+    };
+    const seatY = J.P[1] - .12, sa = [0, seatY, J.P[2] + .2], sb = [0, seatY, J.P[2] - .08];
+    const ba = add(add(J.P, back), mul(J.up, .05)), bb = add(add(J.S, back), mul(J.up, .16));
+    const leg = (p) => { const A = pr([p[0], p[1] - th, p[2]]), B = pr([p[0], 0, p[2]]); return `<line class="bl" x1="${f(A[0])}" y1="${f(A[1])}" x2="${f(B[0])}" y2="${f(B[1])}" stroke-width="${f(.035 * SC)}"/>`; };
+    const bottom = bb[1] < seatY + .05 ? [0, Math.min(bb[1], seatY), bb[2]] : [0, seatY, ba[2] - .35];
+    items.push({ d: -99, svg: () => leg([0, seatY, sa[2] - .03]) + leg(bottom) + box(sa, sb) + box(ba, bb) });
+  }
+
   // --- material
   const hands = mul(add(J.handL, J.handR), .5);
   if (opt.equip === 'kb-goblet' || opt.equip === 'kb-swing') {
@@ -263,5 +280,5 @@ export function render(svg, J, opt) {
   const feet = mul(add(J.ankleL, J.ankleR), .5), sp = pr([feet[0], 0, feet[2]]);
   const shadow = `<ellipse class="sh" cx="${f(sp[0])}" cy="${f(GY + 4)}" rx="${f((.34 * Math.abs(ct) + .22 * Math.abs(st)) * SC)}" ry="${f(.035 * SC)}"/>`;
   svg.innerHTML = `<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>` +
-    `<line class="gr" x1="20" y1="${GY + 4}" x2="580" y2="${GY + 4}"/>` + shadow + items.map(i => i.svg()).join('');
+    (opt.elev ? (() => { const fl = [[-.9, -1.3], [.9, -1.3], [.9, 1.1], [-.9, 1.1]].map(([x, z]) => pr([x, -.012, cz + z])); return `<polygon class="fl" points="${fl.map(p => f(p[0]) + ',' + f(p[1])).join(' ')}"/>`; })() : `<line class="gr" x1="20" y1="${GY + 4}" x2="580" y2="${GY + 4}"/>` + shadow) + items.map(i => i.svg()).join('');
 }

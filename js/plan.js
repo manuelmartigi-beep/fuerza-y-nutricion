@@ -1,7 +1,7 @@
 // Crea rutinas automáticas y las ajusta al tiempo de cada día.
 // Reglas: hasta 3 días, cuerpo completo; 4 días, torso / pierna; 5 o más, empuje / tirón / pierna.
 // Los favoritos entran siempre al menos una vez por semana.
-import { EXERCISES } from './exercises.js';
+import { EXERCISES, available } from './exercises.js';
 import { BY_ID, dayMinutes, volume, RANGE, GROUPS, ceil } from './analisis.js';
 
 const ORDER = { potencia: 0, compuesto: 1, aislamiento: 2, core: 3 };
@@ -47,16 +47,16 @@ export function fitToTime(list, budget, level = 'principiante', favs = []) {
   return l;
 }
 
-const has = (e, tools) => e.tools.includes('bw') || e.tools.some(t => tools.includes(t));
+const has = available;
 
 // Plantillas de cada tipo de día: patrón y, si hace falta, el músculo que debe trabajar.
 const T = {
   fullA: ['rodilla', 'empuje-h', 'tiron-h', 'bisagra', 'core', 'hombro', 'brazos'],
   fullB: ['bisagra', 'empuje-v', 'tiron-h', 'rodilla', 'core', 'brazos', 'gemelo'],
   fullC: ['rodilla', 'empuje-h', 'tiron-h', 'bisagra', 'core', 'brazos', 'hombro'],
-  upper: ['empuje-h', 'tiron-h', 'empuje-v', 'tiron-h', 'hombro', 'brazos:biceps', 'brazos:triceps', 'core'],
+  upper: ['empuje-h', 'tiron-h', 'empuje-v', 'tiron-h', 'pecho', 'brazos:biceps', 'brazos:triceps', 'core'],
   lower: ['rodilla', 'bisagra', 'rodilla', 'bisagra', 'gemelo', 'core'],
-  push: ['empuje-h', 'empuje-v', 'hombro', 'brazos:triceps', 'core'],
+  push: ['empuje-h', 'empuje-h', 'empuje-v', 'pecho', 'brazos:triceps', 'core'],
   pull: ['tiron-h', 'tiron-h', 'brazos:biceps', 'hombro', 'core'],
   legs: ['rodilla', 'bisagra', 'rodilla', 'gemelo', 'core'],
 };

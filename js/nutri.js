@@ -49,7 +49,7 @@ export function evaluate(day, wd) {
 
   const gkg = kg ? t.p / kg : 0;
   if (gkg >= 1.6) add('ok', 'Proteína suficiente', `${Math.round(t.p)} g (${gkg.toFixed(1).replace('.', ',')} g por kg). Clave para mantener y ganar músculo.`);
-  else if (done || gkg >= 1.2) add(gkg >= 1.2 ? 'warn' : 'bad', 'Poca proteína', `${Math.round(t.p)} g (${gkg.toFixed(1).replace('.', ',')} g por kg). Apunta a ${Math.round(1.6 * kg)}–${Math.round(2 * kg)} g: añade huevo, lácteos, carne, pescado o legumbres.`);
+  else if (done || gkg >= 1.2) add(gkg >= 1.2 ? 'warn' : 'bad', 'Poca proteína', `${Math.round(t.p)} g (${gkg.toFixed(1).replace('.', ',')} g por kg). Apunta a ${Math.round(1.6 * kg)}–${Math.round(2 * kg)} g: añade huevo, lácteos, carne, pescado o legumbres, o un cazo de proteína en polvo (unos 23 g de proteína cada uno; te faltan ${Math.max(1, Math.round((1.6 * kg - t.p) / 23))}).`);
 
   const fatPct = pct(t.g * 9, t.kcal);
   if (fatPct >= 20 && fatPct <= 35) add('ok', 'Grasas equilibradas', `${fatPct} % de las calorías.`);
